@@ -219,23 +219,21 @@ func (p *Parser) parseStatement() Node {
 
 func (p *Parser) parseSetStatement() Node {
 	stmt := SetNode{}
-	p.nextToken() // Skip 'Set'
+	p.nextToken()
 	stmt.Variable = p.curToken.Literal
 
-	p.nextToken() // Skip Variable name
-	p.nextToken() // Skip 'to'
-
-	stmt.LeftVal = p.curToken.Literal // e.g., 'price' or '2000'
+	p.nextToken()
 	p.nextToken()
 
-	// Check if there is a math operator next!
+	stmt.LeftVal = p.curToken.Literal
+	p.nextToken()
+
 	if p.curToken.Type == TokenPlus || p.curToken.Type == TokenMinus || p.curToken.Type == TokenMult || p.curToken.Type == TokenDiv {
-		stmt.Operator = p.curToken.Literal // e.g., '+'
+		stmt.Operator = p.curToken.Literal
 		p.nextToken()
-		stmt.RightVal = p.curToken.Literal // e.g., 'tax'
+		stmt.RightVal = p.curToken.Literal
 		p.nextToken()
 	}
-
 	return stmt
 }
 
