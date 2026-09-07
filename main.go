@@ -7,9 +7,6 @@ import (
 	"unicode"
 )
 
-// ==========================================
-// 1. LEXER
-// ==========================================
 type TokenType string
 
 const (
@@ -17,7 +14,7 @@ const (
 	TokenReason  TokenType = "REASON"
 	TokenSet     TokenType = "SET"
 	TokenTo      TokenType = "TO"
-	TokenShow    TokenType = "SHOW" // NEW: Show Command
+	TokenShow    TokenType = "SHOW"
 	TokenIdent   TokenType = "IDENTIFIER"
 	TokenNum     TokenType = "NUMBER"
 	TokenString  TokenType = "STRING"
@@ -128,14 +125,11 @@ func lookupKeyword(ident string) TokenType {
 	case "to":
 		return TokenTo
 	case "show":
-		return TokenShow // NEW: Keyword setup
+		return TokenShow
 	}
 	return TokenIdent
 }
 
-// ==========================================
-// 2. ABSTRACT SYNTAX TREE (AST)
-// ==========================================
 type Node interface{}
 type Program struct{ Statements []Node }
 type TaskNode struct{ Name string }
@@ -145,11 +139,8 @@ type SetNode struct {
 	Value     string
 	ValueType TokenType
 }
-type ShowNode struct{ Variable string } // NEW: AST Node for Show
+type ShowNode struct{ Variable string }
 
-// ==========================================
-// 3. THE PARSER
-// ==========================================
 type Parser struct {
 	l         *Lexer
 	curToken  Token
