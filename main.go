@@ -294,9 +294,6 @@ func (i *Interpreter) executeNode(node Node) {
 	}
 }
 
-// ==========================================
-// RUNNER
-// ==========================================
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
@@ -306,7 +303,7 @@ func main() {
 
 	lexer := NewLexer(string(fileBytes))
 	parser := NewParser(lexer)
-	program := p.ParseProgram()
+	program := parser.ParseProgram()
 
 	interpreter := NewInterpreter()
 	interpreter.Execute(program)
