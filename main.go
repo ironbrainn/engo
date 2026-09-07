@@ -248,5 +248,6 @@ func main() {
 	Parser := NewParser(lexer)
 	program := Parser.ParseProgram()
 
-	fmt
+	fmt.Println("Abstract Syntax Tree Generated:")
+	fmt.Println("-------------------------------")
 }
