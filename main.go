@@ -13,7 +13,7 @@ type Token struct {
 }
 
 func main() {
-	fmt.Println("Engo Compiler Started...\n")
+	fmt.Println("Engo Compiler Started...")
 
 	file, err := os.Open("main.eng")
 	if err != nil {
@@ -45,8 +45,13 @@ func main() {
 		}
 	}
 
+	if err := scanner.Err(); err != nil {
+		fmt.Println("Error reading file:", err)
+		return
+	}
+
 	fmt.Println("Compiler read the file and generated these tokens:")
 	for _, token := range tokens {
-		fmt.Println("[%s] -> %s\n", token.Type, token.Value)
+		fmt.Printf("[%s] -> %s\n", token.Type, token.Value)
 	}
 }
