@@ -201,19 +201,16 @@ func (p *Parser) parseStatement() Node {
 		stmt := SetNode{}
 		p.nextToken()
 		stmt.Variable = p.curToken.Literal
-		p.nextToken() // move to "to"
-		p.nextToken() // move to value
+		p.nextToken()
+		p.nextToken()
 		stmt.Value = p.curToken.Literal
-		stmt.ValueType = p.curToken.Type // Save the type for the Semantic Analyzer!
+		stmt.ValueType = p.curToken.Type
 		return stmt
 	default:
 		return nil
 	}
 }
 
-// ==========================================
-// 4. SEMANTIC ANALYZER (AI-SAFE VALIDATION) - NEW!
-// ==========================================
 type Analyzer struct {
 	SymbolTable map[string]bool
 }
