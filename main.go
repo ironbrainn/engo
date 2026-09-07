@@ -222,18 +222,17 @@ func (p *Parser) parseStatement() Node {
 	}
 }
 
-// RECURSIVE DESCENT: Parsing the If block and its nested body
 func (p *Parser) parseIfStatement() Node {
 	stmt := IfNode{}
-	p.nextToken() // Skip 'If'
-
-	stmt.LeftVar = p.curToken.Literal // e.g., 'total'
 	p.nextToken()
 
-	stmt.Operator = p.curToken.Literal // e.g., '>'
+	stmt.LeftVar = p.curToken.Literal
 	p.nextToken()
 
-	stmt.RightVal = p.curToken.Literal // e.g., '1500'
+	stmt.Operator = p.curToken.Literal
+	p.nextToken()
+
+	stmt.RightVal = p.curToken.Literal
 	p.nextToken()
 
 	for p.curToken.Type != TokenEnd && p.curToken.Type != TokenEOF {
