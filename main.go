@@ -143,6 +143,10 @@ type Program struct {
 	Statements []Node
 }
 
+type TaskNode struct {
+	Name string
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
