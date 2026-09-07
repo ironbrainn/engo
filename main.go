@@ -6,6 +6,9 @@ import (
 	"unicode"
 )
 
+// ==========================================
+// 1. LEXER
+// ==========================================
 type TokenType string
 
 const (
@@ -56,17 +59,14 @@ func (l *Lexer) skipWhitespace() {
 
 func (l *Lexer) NextToken() Token {
 	l.skipWhitespace()
-
 	var tok Token
+
 	switch l.ch {
 	case 0:
 		tok = Token{Type: TokenEOF, Literal: ""}
 	case '"':
 		tok.Literal = l.readString()
 		tok.Type = TokenString
-	case ':':
-		l.readChar()
-		return l.NextToken()
 	default:
 		if isLetter(l.ch) {
 			tok.Literal = l.readIdentifier()
@@ -80,7 +80,6 @@ func (l *Lexer) NextToken() Token {
 			tok = Token{Type: TokenIllegal, Literal: string(l.ch)}
 		}
 	}
-
 	l.readChar()
 	return tok
 }
@@ -112,16 +111,10 @@ func (l *Lexer) readString() string {
 	return string(l.input[position:l.position])
 }
 
-func isLetter(ch rune) bool {
-	return unicode.IsLetter(ch) || ch == '_'
-}
-
-func isDigit(ch rune) bool {
-	return unicode.IsDigit(ch)
-}
+func isLetter(ch rune) bool { return unicode.IsLetter(ch) || ch == '_' }
+func isDigit(ch rune) bool  { return unicode.IsDigit(ch) }
 
 func lookupKeyword(ident string) TokenType {
-
 	switch string(unicode.ToLower([]rune(ident)[0])) + ident[1:] {
 	case "Task", "task":
 		return TokenTask
@@ -135,6 +128,9 @@ func lookupKeyword(ident string) TokenType {
 	return TokenIdent
 }
 
+// ==========================================
+// 2. ABSTRACT SYNTAX TREE (AST)
+// ==========================================
 type Node interface {
 	PrintNode() string
 }
@@ -143,29 +139,27 @@ type Program struct {
 	Statements []Node
 }
 
-type TaskNode struct {
-	Name string
-}
+type TaskNode struct{ Name string }
 
-func (t TaskNode) PrintNode() string { return fmt.Sprintf("AST Node: Task -> [%s]", t.Name) }
+func (t TaskNode) PrintNode() string { return fmt.Sprintf("📝 Task -> [%s]", t.Name) }
 
-type ReasonNode struct {
-	Context string
-}
+type ReasonNode struct{ Context string }
 
-func (r ReasonNode) PrintNode() string {
-	return fmt.Sprintf("AST Node: Context Stored -> [\"%s\"]", r.Context)
-}
+func (r ReasonNode) PrintNode() string { return fmt.Sprintf("🧠 Context -> [\"%s\"]", r.Context) }
 
 type SetNode struct {
-	Variable string
-	Value    string
+	Variable  string
+	Value     string
+	ValueType TokenType // We now track if it's a Number, String, or Variable!
 }
 
 func (s SetNode) PrintNode() string {
-	return fmt.Sprintf("AST Node: Memory Assignment -> [%s = %s]", s.Variable, s.Value)
+	return fmt.Sprintf("💾 Assign -> [%s = %s]", s.Variable, s.Value)
 }
 
+// ==========================================
+// 3. THE PARSER
+// ==========================================
 type Parser struct {
 	l         *Lexer
 	curToken  Token
@@ -186,11 +180,8 @@ func (p *Parser) nextToken() {
 
 func (p *Parser) ParseProgram() *Program {
 	program := &Program{}
-	program.Statements = []Node{}
-
 	for p.curToken.Type != TokenEOF {
-		stmt := p.parseStatement()
-		if stmt != nil {
+		if stmt := p.parseStatement(); stmt != nil {
 			program.Statements = append(program.Statements, stmt)
 		}
 		p.nextToken()
@@ -201,40 +192,64 @@ func (p *Parser) ParseProgram() *Program {
 func (p *Parser) parseStatement() Node {
 	switch p.curToken.Type {
 	case TokenTask:
-		return p.parseTaskStatement()
+		p.nextToken()
+		return TaskNode{Name: p.curToken.Literal}
 	case TokenReason:
-		return p.parseReasonStatement()
+		p.nextToken()
+		return ReasonNode{Context: p.curToken.Literal}
 	case TokenSet:
-		return p.parseSetStatement()
+		stmt := SetNode{}
+		p.nextToken()
+		stmt.Variable = p.curToken.Literal
+		p.nextToken() // move to "to"
+		p.nextToken() // move to value
+		stmt.Value = p.curToken.Literal
+		stmt.ValueType = p.curToken.Type // Save the type for the Semantic Analyzer!
+		return stmt
 	default:
 		return nil
 	}
 }
 
-func (p *Parser) parseTaskStatement() Node {
-	p.nextToken()
-	return TaskNode{Name: p.curToken.Literal}
+// ==========================================
+// 4. SEMANTIC ANALYZER (AI-SAFE VALIDATION) - NEW!
+// ==========================================
+type Analyzer struct {
+	SymbolTable map[string]bool
 }
 
-func (p *Parser) parseReasonStatement() Node {
-	p.nextToken()
-	return ReasonNode{Context: p.curToken.Literal}
+func NewAnalyzer() *Analyzer {
+	return &Analyzer{SymbolTable: make(map[string]bool)}
 }
 
-func (p *Parser) parseSetStatement() Node {
-	stmt := SetNode{}
+func (a *Analyzer) Analyze(program *Program) bool {
+	fmt.Println("\n🔎 Running AI-Safe Semantic Analysis...")
 
-	p.nextToken()
-	stmt.Variable = p.curToken.Literal
+	for _, node := range program.Statements {
+		if setNode, ok := node.(SetNode); ok {
 
-	p.nextToken()
+			// If they are assigning a variable to another variable (Identifier)
+			if setNode.ValueType == TokenIdent {
+				// Check if the variable exists in memory!
+				if !a.SymbolTable[setNode.Value] {
+					fmt.Printf("\n❌ AI-Safe Error: You are trying to set '%s' to '%s', but '%s' is not defined.\n", setNode.Variable, setNode.Value, setNode.Value)
+					fmt.Printf("💡 Fix: If '%s' is text, put quotes around it like \"%s\". If it is a number, write just the digits.\n\n", setNode.Value, setNode.Value)
+					return false // Analysis Failed!
+				}
+			}
 
-	p.nextToken()
-	stmt.Value = p.curToken.Literal
+			// Register the new variable in the Symbol Table
+			a.SymbolTable[setNode.Variable] = true
+		}
+	}
 
-	return stmt
+	fmt.Println("✅ Semantic Analysis Passed: Code is safe and logical!")
+	return true
 }
 
+// ==========================================
+// 5. RUN THE COMPILER
+// ==========================================
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
@@ -242,14 +257,20 @@ func main() {
 		return
 	}
 
-	fmt.Println("Engo Advanced Lexer Started...")
+	fmt.Println("🚀 Engo Compiler Started...")
 
 	lexer := NewLexer(string(fileBytes))
-	Parser := NewParser(lexer)
-	program := Parser.ParseProgram()
+	parser := NewParser(lexer)
+	program := parser.ParseProgram()
 
-	fmt.Println("Abstract Syntax Tree Generated:")
-	fmt.Println("-------------------------------")
+	analyzer := NewAnalyzer()
+	isSafe := analyzer.Analyze(program)
+
+	if !isSafe {
+		os.Exit(1) // Stop execution if code is unsafe
+	}
+
+	fmt.Println("\n--- Execution Ready ---")
 	for _, statement := range program.Statements {
 		fmt.Println(statement.PrintNode())
 	}
