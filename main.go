@@ -166,6 +166,12 @@ func (s SetNode) PrintNode() string {
 	return fmt.Sprintf("AST Node: Memory Assignment -> [%s = %s]", s.Variable, s.Value)
 }
 
+type Parser struct {
+	l         *Lexer
+	curToken  Token
+	peekToken Token
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
