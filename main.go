@@ -162,6 +162,10 @@ type SetNode struct {
 	Value    string
 }
 
+func (s SetNode) PrintNode() string {
+	return fmt.Sprintf("AST Node: Memory Assignment -> [%s = %s]", s.Variable, s.Value)
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
