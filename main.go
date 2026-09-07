@@ -225,17 +225,14 @@ func (i *Interpreter) Execute(program *Program) {
 			// Just a declaration, do nothing in memory
 
 		case ReasonNode:
-			// Save the context to the execution environment logs (optional)
 
 		case SetNode:
-			// Actually SAVE the variable into Computer Memory!
 			i.Memory[stmt.Variable] = stmt.Value
 
 		case ShowNode:
-			// Check if variable exists, then PRINT it
 			val, exists := i.Memory[stmt.Variable]
 			if exists {
-				fmt.Printf("🖥️  Output > %s = %s\n", stmt.Variable, val)
+				fmt.Printf("Output > %s = %s\n", stmt.Variable, val)
 			} else {
 				fmt.Printf("Runtime Error: Cannot show '%s', it is not defined.\n", stmt.Variable)
 			}
