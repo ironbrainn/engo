@@ -141,25 +141,22 @@ type Program struct {
 
 type TaskNode struct{ Name string }
 
-func (t TaskNode) PrintNode() string { return fmt.Sprintf("📝 Task -> [%s]", t.Name) }
+func (t TaskNode) PrintNode() string { return fmt.Sprintf("Task -> [%s]", t.Name) }
 
 type ReasonNode struct{ Context string }
 
-func (r ReasonNode) PrintNode() string { return fmt.Sprintf("🧠 Context -> [\"%s\"]", r.Context) }
+func (r ReasonNode) PrintNode() string { return fmt.Sprintf("Context -> [\"%s\"]", r.Context) }
 
 type SetNode struct {
 	Variable  string
 	Value     string
-	ValueType TokenType // We now track if it's a Number, String, or Variable!
+	ValueType TokenType
 }
 
 func (s SetNode) PrintNode() string {
-	return fmt.Sprintf("💾 Assign -> [%s = %s]", s.Variable, s.Value)
+	return fmt.Sprintf("Assign -> [%s = %s]", s.Variable, s.Value)
 }
 
-// ==========================================
-// 3. THE PARSER
-// ==========================================
 type Parser struct {
 	l         *Lexer
 	curToken  Token
