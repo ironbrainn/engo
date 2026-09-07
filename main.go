@@ -237,16 +237,13 @@ func (i *Interpreter) Execute(program *Program) {
 			if exists {
 				fmt.Printf("🖥️  Output > %s = %s\n", stmt.Variable, val)
 			} else {
-				fmt.Printf("❌ Runtime Error: Cannot show '%s', it is not defined.\n", stmt.Variable)
+				fmt.Printf("Runtime Error: Cannot show '%s', it is not defined.\n", stmt.Variable)
 			}
 		}
 	}
-	fmt.Println("-------------------------\n✅ Execution Complete.")
+	fmt.Println("-------------------------\nExecution Complete.")
 }
 
-// ==========================================
-// 5. RUN THE COMPILER & INTERPRETER
-// ==========================================
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
@@ -254,13 +251,12 @@ func main() {
 		return
 	}
 
-	fmt.Println("🚀 Engo Compiler Started...")
+	fmt.Println("Engo Compiler Started...")
 
 	lexer := NewLexer(string(fileBytes))
 	parser := NewParser(lexer)
 	program := parser.ParseProgram()
 
-	// Execute the code using our new Interpreter!
 	interpreter := NewInterpreter()
 	interpreter.Execute(program)
 }
