@@ -172,6 +172,13 @@ type Parser struct {
 	peekToken Token
 }
 
+func NewParser(l *Lexer) *Parser {
+	p := &Parser{l: l}
+	p.nextToken()
+	p.nextToken()
+	return p
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
