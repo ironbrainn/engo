@@ -211,7 +211,7 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (a *Analyzer) Analyze(program *Program) bool {
-	fmt.Println("\n🔎 Running AI-Safe Semantic Analysis...")
+	fmt.Println("\nRunning AI-Safe Semantic Analysis...")
 
 	for _, node := range program.Statements {
 		if setNode, ok := node.(SetNode); ok {
