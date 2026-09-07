@@ -236,7 +236,6 @@ func (p *Parser) parseIfStatement() Node {
 	stmt.RightVal = p.curToken.Literal // e.g., '1500'
 	p.nextToken()
 
-	// Recursively parse all statements inside the If block until we hit 'End'
 	for p.curToken.Type != TokenEnd && p.curToken.Type != TokenEOF {
 		if bodyStmt := p.parseStatement(); bodyStmt != nil {
 			stmt.Body = append(stmt.Body, bodyStmt)
@@ -246,11 +245,8 @@ func (p *Parser) parseIfStatement() Node {
 	return stmt
 }
 
-// ==========================================
-// PHASE 3: THE BACKEND (Tree-Walking Interpreter)
-// ==========================================
 type Interpreter struct {
-	Memory map[string]string // Runtime Environment Map
+	Memory map[string]string
 }
 
 func NewInterpreter() *Interpreter {
