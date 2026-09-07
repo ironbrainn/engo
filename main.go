@@ -23,8 +23,6 @@ const (
 type Token struct {
 	Type    TokenType
 	Literal string
-	Line    int
-	Column  int
 }
 
 type Lexer struct {
@@ -32,12 +30,10 @@ type Lexer struct {
 	position     int
 	readPosition int
 	ch           rune
-	line         int
-	column       int
 }
 
 func NewLexer(input string) *Lexer {
-	l := &Lexer{input: []rune(input), line: 1, column: 0}
+	l := &Lexer{input: []rune(input)}
 	l.readChar()
 	return l
 }
@@ -50,15 +46,10 @@ func (l *Lexer) readChar() {
 	}
 	l.position = l.readPosition
 	l.readPosition++
-	l.column++
 }
 
 func (l *Lexer) skipWhitespace() {
 	for unicode.IsSpace(l.ch) {
-		if l.ch == '\n' {
-			l.line++
-			l.column = 0
-		}
 		l.readChar()
 	}
 }
@@ -67,11 +58,9 @@ func (l *Lexer) NextToken() Token {
 	l.skipWhitespace()
 
 	var tok Token
-	startCol := l.column
-
 	switch l.ch {
 	case 0:
-		tok = Token{Type: TokenEOF, Literal: "", Line: l.line, Column: startCol}
+		tok = Token{Type: TokenEOF, Literal: ""}
 	case '"':
 		tok.Literal = l.readString()
 		tok.Type = TokenString
