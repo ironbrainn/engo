@@ -1,4 +1,8 @@
 Task calculate Delivery
-Reason "Checking logic for free delivery over 1500"
-set total to 2000
-Show total
+Set total to 2000
+
+if total > 1500
+    Set fee to 0
+End
+
+Show fee
