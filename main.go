@@ -190,6 +190,12 @@ func (p *Parser) ParseProgram() *Program {
 
 	for p.curToken.Type != TokenEOF {
 		stmt := p.parseStatement()
+		if stmt != nil {
+			program.Statements = append(program.Statements, stmt)
+		}
+		p.nextToken()
+	}
+	return program
 }
 
 func main() {
