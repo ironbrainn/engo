@@ -198,6 +198,12 @@ func (p *Parser) ParseProgram() *Program {
 	return program
 }
 
+func (p *Parser) parseStatement() Node {
+	switch p.curToken.Type {
+
+	}
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
