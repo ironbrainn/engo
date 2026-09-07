@@ -245,15 +245,8 @@ func main() {
 	fmt.Println("Engo Advanced Lexer Started...")
 
 	lexer := NewLexer(string(fileBytes))
+	Parser := NewParser(lexer)
+	program := Parser.ParseProgram()
 
-	fmt.Printf("%-15s %-20s %-10s\n", "TYPE", "LITERAL", "POSITION")
-	fmt.Println("--------------------------------------------------")
-
-	for {
-		tok := lexer.NextToken()
-		fmt.Printf("%-15s %-20s Line:%d Col:%d\n", tok.Type, tok.Literal, tok.Line, tok.Column)
-		if tok.Type == TokenEOF {
-			break
-		}
-	}
+	fmt
 }
