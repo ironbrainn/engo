@@ -184,6 +184,14 @@ func (p *Parser) nextToken() {
 	p.peekToken = p.l.NextToken()
 }
 
+func (p *Parser) ParseProgram() *Program {
+	program := &Program{}
+	program.Statements = []Node{}
+
+	for p.curToken.Type != TokenEOF {
+		stmt := p.parseStatement()
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
