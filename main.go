@@ -8,9 +8,6 @@ import (
 	"unicode"
 )
 
-// ==========================================
-// PHASE 2: THE FRONTEND (Lexer)
-// ==========================================
 type TokenType string
 
 const (
@@ -19,9 +16,9 @@ const (
 	TokenSet     TokenType = "SET"
 	TokenTo      TokenType = "TO"
 	TokenShow    TokenType = "SHOW"
-	TokenIf      TokenType = "IF"  // NEW
-	TokenEnd     TokenType = "END" // NEW
-	TokenGT      TokenType = ">"   // NEW: Greater Than
+	TokenIf      TokenType = "IF"
+	TokenEnd     TokenType = "END"
+	TokenGT      TokenType = ">"
 	TokenIdent   TokenType = "IDENTIFIER"
 	TokenNum     TokenType = "NUMBER"
 	TokenString  TokenType = "STRING"
@@ -73,7 +70,7 @@ func (l *Lexer) NextToken() Token {
 	case '"':
 		tok.Literal = l.readString()
 		tok.Type = TokenString
-	case '>': // Phase 2: Operator added
+	case '>':
 		tok = Token{Type: TokenGT, Literal: ">"}
 	default:
 		if isLetter(l.ch) {
@@ -143,9 +140,6 @@ func lookupKeyword(ident string) TokenType {
 	return TokenIdent
 }
 
-// ==========================================
-// PHASE 2: ABSTRACT SYNTAX TREE (AST)
-// ==========================================
 type Node interface{}
 type Program struct{ Statements []Node }
 type TaskNode struct{ Name string }
@@ -156,7 +150,6 @@ type SetNode struct {
 }
 type ShowNode struct{ Variable string }
 
-// NEW: IfNode contains an entire nested block of code (Body)
 type IfNode struct {
 	LeftVar  string
 	Operator string
