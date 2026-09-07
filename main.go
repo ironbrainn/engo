@@ -158,7 +158,9 @@ type TaskNode struct{ Name string }
 type ReasonNode struct{ Context string }
 type SetNode struct {
 	Variable string
-	Value    string
+	LeftVal  string
+	Operator string
+	RightVal string
 }
 type ShowNode struct{ Variable string }
 type IfNode struct {
@@ -267,7 +269,7 @@ func NewInterpreter() *Interpreter {
 	return &Interpreter{Memory: make(map[string]string)}
 }
 
-func (i *Interpreter) resolveValve(val string) string {
+func (i *Interpreter) resolveValue(val string) string {
 	if memVal, exists := i.Memory[val]; exists {
 		return memVal
 	}
