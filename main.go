@@ -6,7 +6,6 @@ import (
 	"unicode"
 )
 
-// 1. Define Token Types
 type TokenType string
 
 const (
@@ -21,7 +20,6 @@ const (
 	TokenIllegal TokenType = "ILLEGAL"
 )
 
-// Token holds the type, value, and exact position for error reporting
 type Token struct {
 	Type    TokenType
 	Literal string
@@ -29,27 +27,24 @@ type Token struct {
 	Column  int
 }
 
-// 2. Lexer Structure
 type Lexer struct {
 	input        []rune
-	position     int  // current character position
-	readPosition int  // next character position
-	ch           rune // current character under examination
+	position     int
+	readPosition int
+	ch           rune
 	line         int
 	column       int
 }
 
-// Initialize a new Lexer
 func NewLexer(input string) *Lexer {
 	l := &Lexer{input: []rune(input), line: 1, column: 0}
 	l.readChar()
 	return l
 }
 
-// Read the next character in the file
 func (l *Lexer) readChar() {
 	if l.readPosition >= len(l.input) {
-		l.ch = 0 // ASCII code for "NUL" (End of File)
+		l.ch = 0
 	} else {
 		l.ch = l.input[l.readPosition]
 	}
@@ -58,7 +53,6 @@ func (l *Lexer) readChar() {
 	l.column++
 }
 
-// Skip spaces, tabs, and newlines
 func (l *Lexer) skipWhitespace() {
 	for unicode.IsSpace(l.ch) {
 		if l.ch == '\n' {
@@ -69,7 +63,6 @@ func (l *Lexer) skipWhitespace() {
 	}
 }
 
-// 3. The Core Engine: Get the next token
 func (l *Lexer) NextToken() Token {
 	l.skipWhitespace()
 
@@ -79,12 +72,12 @@ func (l *Lexer) NextToken() Token {
 	switch l.ch {
 	case 0:
 		tok = Token{Type: TokenEOF, Literal: "", Line: l.line, Column: startCol}
-	case '"': // Handle Strings (for Reason blocks)
+	case '"':
 		tok.Literal = l.readString()
 		tok.Type = TokenString
 		tok.Line = l.line
 		tok.Column = startCol
-	case ':': // Skip colons for now, or handle them as syntax
+	case ':':
 		l.readChar()
 		return l.NextToken()
 	default:
@@ -169,7 +162,7 @@ func main() {
 		return
 	}
 
-	fmt.Println("🚀 Engo Advanced Lexer Started...\n")
+	fmt.Println("Engo Advanced Lexer Started...")
 
 	lexer := NewLexer(string(fileBytes))
 
