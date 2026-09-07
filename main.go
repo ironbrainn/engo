@@ -44,4 +44,9 @@ func main() {
 			tokens = append(tokens, Token{Type: "UNKNOWN", Value: line})
 		}
 	}
+
+	fmt.Println("Compiler read the file and generated these tokens:")
+	for _, token := range tokens {
+		fmt.Println("[%s] -> %s\n", token.Type, token.Value)
+	}
 }
