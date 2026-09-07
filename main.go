@@ -228,9 +228,8 @@ func (a *Analyzer) Analyze(program *Program) bool {
 	for _, node := range program.Statements {
 		if setNode, ok := node.(SetNode); ok {
 
-			// If they are assigning a variable to another variable (Identifier)
 			if setNode.ValueType == TokenIdent {
-				// Check if the variable exists in memory!
+
 				if !a.SymbolTable[setNode.Value] {
 					fmt.Printf("\nAI-Safe Error: You are trying to set '%s' to '%s', but '%s' is not defined.\n", setNode.Variable, setNode.Value, setNode.Value)
 					fmt.Printf("Fix: If '%s' is text, put quotes around it like \"%s\". If it is a number, write just the digits.\n\n", setNode.Value, setNode.Value)
