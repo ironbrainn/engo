@@ -135,6 +135,14 @@ func lookupKeyword(ident string) TokenType {
 	return TokenIdent
 }
 
+type Node interface {
+	PrintNode() string
+}
+
+type Program struct {
+	Statements []Node
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
