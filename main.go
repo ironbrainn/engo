@@ -157,6 +157,11 @@ func (r ReasonNode) PrintNode() string {
 	return fmt.Sprintf("AST Node: Context Stored -> [\"%s\"]", r.Context)
 }
 
+type SetNode struct {
+	Variable string
+	Value    string
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
