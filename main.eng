@@ -1,0 +1,3 @@
+Task: calculate Delivery
+Reason: "Checking logic for free delivery over 1500"
+set total to 2000

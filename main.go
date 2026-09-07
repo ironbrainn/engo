@@ -1,0 +1,40 @@
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+)
+
+type Token struct {
+	Type  string
+	Value string
+}
+
+func main() {
+	fmt.Println("Engo Compiler Started...\n")
+
+	file, err := os.Open("main.eng")
+	if err != nil {
+		fmt.Println("Error: Could not find main.eng file.")
+		return
+	}
+	defer file.Close()
+
+	var tokens []Token
+	scanner := bufio.NewScanner(file)
+
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+
+		if line == " " {
+			continue
+		}
+
+		if strings.HasPrefix(line, "Task:") {
+			value := strings.TrimSpace(strings.TrimPrefix(line, "Task:"))
+			tokens = append(tokens, Token{Type: "TASK_DECLARATION", Value: value})
+		}
+	}
+}
