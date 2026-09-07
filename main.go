@@ -196,7 +196,7 @@ func (p *Parser) parseStatement() Node {
 		stmt.Value = p.curToken.Literal
 		stmt.ValueType = p.curToken.Type
 		return stmt
-	case TokenShow: // NEW: Parse the Show command
+	case TokenShow:
 		p.nextToken()
 		return ShowNode{Variable: p.curToken.Literal}
 	default:
@@ -204,11 +204,8 @@ func (p *Parser) parseStatement() Node {
 	}
 }
 
-// ==========================================
-// 4. EXECUTION ENGINE (THE INTERPRETER) - NEW!
-// ==========================================
 type Interpreter struct {
-	Memory map[string]string // Store variables here
+	Memory map[string]string
 }
 
 func NewInterpreter() *Interpreter {
@@ -216,13 +213,12 @@ func NewInterpreter() *Interpreter {
 }
 
 func (i *Interpreter) Execute(program *Program) {
-	fmt.Println("\n--- ⚡ Running Program ---")
+	fmt.Println("\n--- Running Program ---")
 
 	for _, node := range program.Statements {
 		switch stmt := node.(type) {
 
 		case TaskNode:
-			// Just a declaration, do nothing in memory
 
 		case ReasonNode:
 
