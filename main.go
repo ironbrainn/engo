@@ -164,9 +164,6 @@ type IfNode struct {
 	Body     []Node
 }
 
-// ==========================================
-// PHASE 2: THE FRONTEND (Recursive Parser)
-// ==========================================
 type Parser struct {
 	l         *Lexer
 	curToken  Token
@@ -208,7 +205,7 @@ func (p *Parser) parseStatement() Node {
 		stmt := SetNode{}
 		p.nextToken()
 		stmt.Variable = p.curToken.Literal
-		p.nextToken() // skip "to"
+		p.nextToken()
 		p.nextToken()
 		stmt.Value = p.curToken.Literal
 		return stmt
