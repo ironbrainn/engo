@@ -6,9 +6,6 @@ import (
 	"unicode"
 )
 
-// ==========================================
-// 1. LEXER
-// ==========================================
 type TokenType string
 
 const (
@@ -128,9 +125,6 @@ func lookupKeyword(ident string) TokenType {
 	return TokenIdent
 }
 
-// ==========================================
-// 2. ABSTRACT SYNTAX TREE (AST)
-// ==========================================
 type Node interface {
 	PrintNode() string
 }
