@@ -13,6 +13,7 @@ const (
 	TokenReason  TokenType = "REASON"
 	TokenSet     TokenType = "SET"
 	TokenTo      TokenType = "TO"
+	TokenShow    TokenType = "SHOW"
 	TokenIdent   TokenType = "IDENTIFIER"
 	TokenNum     TokenType = "NUMBER"
 	TokenString  TokenType = "STRING"
