@@ -102,7 +102,6 @@ func (l *Lexer) NextToken() Token {
 	return tok
 }
 
-// Helper functions for reading specific types
 func (l *Lexer) readIdentifier() string {
 	position := l.position
 	for isLetter(l.ch) || isDigit(l.ch) {
@@ -138,9 +137,8 @@ func isDigit(ch rune) bool {
 	return unicode.IsDigit(ch)
 }
 
-// Check if a word is a built-in keyword or a custom variable name
 func lookupKeyword(ident string) TokenType {
-	// Case-insensitive keywords
+
 	switch string(unicode.ToLower([]rune(ident)[0])) + ident[1:] {
 	case "Task", "task":
 		return TokenTask
@@ -154,7 +152,6 @@ func lookupKeyword(ident string) TokenType {
 	return TokenIdent
 }
 
-// 4. Main Function to run it
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
