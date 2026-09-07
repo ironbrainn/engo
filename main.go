@@ -221,6 +221,20 @@ func (p *Parser) parseReasonStatement() Node {
 	return ReasonNode{Context: p.curToken.Literal}
 }
 
+func (p *Parser) parseSetStatement() Node {
+	stmt := SetNode{}
+
+	p.nextToken()
+	stmt.Variable = p.curToken.Literal
+
+	p.nextToken()
+
+	p.nextToken()
+	stmt.Value = p.curToken.Literal
+
+	return stmt
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
