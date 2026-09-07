@@ -238,7 +238,6 @@ func (a *Analyzer) Analyze(program *Program) bool {
 				}
 			}
 
-			// Register the new variable in the Symbol Table
 			a.SymbolTable[setNode.Variable] = true
 		}
 	}
