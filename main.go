@@ -3,10 +3,14 @@ package main
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"unicode"
 )
 
+// ==========================================
+// PHASE 2: THE FRONTEND (Lexer)
+// ==========================================
 type TokenType string
 
 const (
@@ -15,6 +19,9 @@ const (
 	TokenSet     TokenType = "SET"
 	TokenTo      TokenType = "TO"
 	TokenShow    TokenType = "SHOW"
+	TokenIf      TokenType = "IF"  // NEW
+	TokenEnd     TokenType = "END" // NEW
+	TokenGT      TokenType = ">"   // NEW: Greater Than
 	TokenIdent   TokenType = "IDENTIFIER"
 	TokenNum     TokenType = "NUMBER"
 	TokenString  TokenType = "STRING"
@@ -66,6 +73,8 @@ func (l *Lexer) NextToken() Token {
 	case '"':
 		tok.Literal = l.readString()
 		tok.Type = TokenString
+	case '>': // Phase 2: Operator added
+		tok = Token{Type: TokenGT, Literal: ">"}
 	default:
 		if isLetter(l.ch) {
 			tok.Literal = l.readIdentifier()
@@ -126,21 +135,38 @@ func lookupKeyword(ident string) TokenType {
 		return TokenTo
 	case "show":
 		return TokenShow
+	case "if":
+		return TokenIf
+	case "end":
+		return TokenEnd
 	}
 	return TokenIdent
 }
 
+// ==========================================
+// PHASE 2: ABSTRACT SYNTAX TREE (AST)
+// ==========================================
 type Node interface{}
 type Program struct{ Statements []Node }
 type TaskNode struct{ Name string }
 type ReasonNode struct{ Context string }
 type SetNode struct {
-	Variable  string
-	Value     string
-	ValueType TokenType
+	Variable string
+	Value    string
 }
 type ShowNode struct{ Variable string }
 
+// NEW: IfNode contains an entire nested block of code (Body)
+type IfNode struct {
+	LeftVar  string
+	Operator string
+	RightVal string
+	Body     []Node
+}
+
+// ==========================================
+// PHASE 2: THE FRONTEND (Recursive Parser)
+// ==========================================
 type Parser struct {
 	l         *Lexer
 	curToken  Token
@@ -182,21 +208,49 @@ func (p *Parser) parseStatement() Node {
 		stmt := SetNode{}
 		p.nextToken()
 		stmt.Variable = p.curToken.Literal
-		p.nextToken()
+		p.nextToken() // skip "to"
 		p.nextToken()
 		stmt.Value = p.curToken.Literal
-		stmt.ValueType = p.curToken.Type
 		return stmt
 	case TokenShow:
 		p.nextToken()
 		return ShowNode{Variable: p.curToken.Literal}
+	case TokenIf:
+		return p.parseIfStatement()
 	default:
 		return nil
 	}
 }
 
+// RECURSIVE DESCENT: Parsing the If block and its nested body
+func (p *Parser) parseIfStatement() Node {
+	stmt := IfNode{}
+	p.nextToken() // Skip 'If'
+
+	stmt.LeftVar = p.curToken.Literal // e.g., 'total'
+	p.nextToken()
+
+	stmt.Operator = p.curToken.Literal // e.g., '>'
+	p.nextToken()
+
+	stmt.RightVal = p.curToken.Literal // e.g., '1500'
+	p.nextToken()
+
+	// Recursively parse all statements inside the If block until we hit 'End'
+	for p.curToken.Type != TokenEnd && p.curToken.Type != TokenEOF {
+		if bodyStmt := p.parseStatement(); bodyStmt != nil {
+			stmt.Body = append(stmt.Body, bodyStmt)
+		}
+		p.nextToken()
+	}
+	return stmt
+}
+
+// ==========================================
+// PHASE 3: THE BACKEND (Tree-Walking Interpreter)
+// ==========================================
 type Interpreter struct {
-	Memory map[string]string
+	Memory map[string]string // Runtime Environment Map
 }
 
 func NewInterpreter() *Interpreter {
@@ -204,30 +258,45 @@ func NewInterpreter() *Interpreter {
 }
 
 func (i *Interpreter) Execute(program *Program) {
-	fmt.Println("\n--- Running Program ---")
-
+	fmt.Println("\n--- ⚡ Running Engo Program ---")
 	for _, node := range program.Statements {
-		switch stmt := node.(type) {
+		i.executeNode(node)
+	}
+	fmt.Println("------------------------------\n✅ Execution Complete.")
+}
 
-		case TaskNode:
+// Recursive function to walk the AST
+func (i *Interpreter) executeNode(node Node) {
+	switch stmt := node.(type) {
+	case SetNode:
+		i.Memory[stmt.Variable] = stmt.Value
 
-		case ReasonNode:
+	case ShowNode:
+		val, exists := i.Memory[stmt.Variable]
+		if exists {
+			fmt.Printf("🖥️  Output > %s = %s\n", stmt.Variable, val)
+		} else {
+			fmt.Printf("❌ Runtime Error: '%s' is not defined.\n", stmt.Variable)
+		}
 
-		case SetNode:
-			i.Memory[stmt.Variable] = stmt.Value
+	case IfNode:
+		// Phase 3: Evaluate the Math logic dynamically
+		leftValStr := i.Memory[stmt.LeftVar]
+		leftVal, _ := strconv.Atoi(leftValStr)
+		rightVal, _ := strconv.Atoi(stmt.RightVal)
 
-		case ShowNode:
-			val, exists := i.Memory[stmt.Variable]
-			if exists {
-				fmt.Printf("Output > %s = %s\n", stmt.Variable, val)
-			} else {
-				fmt.Printf("Runtime Error: Cannot show '%s', it is not defined.\n", stmt.Variable)
+		// If true, recursively walk the body of the AST
+		if stmt.Operator == ">" && leftVal > rightVal {
+			for _, bodyNode := range stmt.Body {
+				i.executeNode(bodyNode) // Recursive call!
 			}
 		}
 	}
-	fmt.Println("-------------------------\nExecution Complete.")
 }
 
+// ==========================================
+// RUNNER
+// ==========================================
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
@@ -235,11 +304,9 @@ func main() {
 		return
 	}
 
-	fmt.Println("Engo Compiler Started...")
-
 	lexer := NewLexer(string(fileBytes))
 	parser := NewParser(lexer)
-	program := parser.ParseProgram()
+	program := p.ParseProgram()
 
 	interpreter := NewInterpreter()
 	interpreter.Execute(program)
