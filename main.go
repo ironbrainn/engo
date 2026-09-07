@@ -64,8 +64,6 @@ func (l *Lexer) NextToken() Token {
 	case '"':
 		tok.Literal = l.readString()
 		tok.Type = TokenString
-		tok.Line = l.line
-		tok.Column = startCol
 	case ':':
 		l.readChar()
 		return l.NextToken()
@@ -73,17 +71,13 @@ func (l *Lexer) NextToken() Token {
 		if isLetter(l.ch) {
 			tok.Literal = l.readIdentifier()
 			tok.Type = lookupKeyword(tok.Literal)
-			tok.Line = l.line
-			tok.Column = startCol
 			return tok
 		} else if isDigit(l.ch) {
 			tok.Literal = l.readNumber()
 			tok.Type = TokenNum
-			tok.Line = l.line
-			tok.Column = startCol
 			return tok
 		} else {
-			tok = Token{Type: TokenIllegal, Literal: string(l.ch), Line: l.line, Column: startCol}
+			tok = Token{Type: TokenIllegal, Literal: string(l.ch)}
 		}
 	}
 
