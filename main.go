@@ -3,9 +3,13 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 	"unicode"
 )
 
+// ==========================================
+// 1. LEXER
+// ==========================================
 type TokenType string
 
 const (
@@ -13,7 +17,7 @@ const (
 	TokenReason  TokenType = "REASON"
 	TokenSet     TokenType = "SET"
 	TokenTo      TokenType = "TO"
-	TokenShow    TokenType = "SHOW"
+	TokenShow    TokenType = "SHOW" // NEW: Show Command
 	TokenIdent   TokenType = "IDENTIFIER"
 	TokenNum     TokenType = "NUMBER"
 	TokenString  TokenType = "STRING"
@@ -113,45 +117,39 @@ func isLetter(ch rune) bool { return unicode.IsLetter(ch) || ch == '_' }
 func isDigit(ch rune) bool  { return unicode.IsDigit(ch) }
 
 func lookupKeyword(ident string) TokenType {
-	switch string(unicode.ToLower([]rune(ident)[0])) + ident[1:] {
-	case "Task", "task":
+	lowerIdent := strings.ToLower(ident)
+	switch lowerIdent {
+	case "task":
 		return TokenTask
-	case "Reason", "reason":
+	case "reason":
 		return TokenReason
-	case "Set", "set":
+	case "set":
 		return TokenSet
-	case "To", "to":
+	case "to":
 		return TokenTo
+	case "show":
+		return TokenShow // NEW: Keyword setup
 	}
 	return TokenIdent
 }
 
-type Node interface {
-	PrintNode() string
-}
-
-type Program struct {
-	Statements []Node
-}
-
+// ==========================================
+// 2. ABSTRACT SYNTAX TREE (AST)
+// ==========================================
+type Node interface{}
+type Program struct{ Statements []Node }
 type TaskNode struct{ Name string }
-
-func (t TaskNode) PrintNode() string { return fmt.Sprintf("Task -> [%s]", t.Name) }
-
 type ReasonNode struct{ Context string }
-
-func (r ReasonNode) PrintNode() string { return fmt.Sprintf("Context -> [\"%s\"]", r.Context) }
-
 type SetNode struct {
 	Variable  string
 	Value     string
 	ValueType TokenType
 }
+type ShowNode struct{ Variable string } // NEW: AST Node for Show
 
-func (s SetNode) PrintNode() string {
-	return fmt.Sprintf("Assign -> [%s = %s]", s.Variable, s.Value)
-}
-
+// ==========================================
+// 3. THE PARSER
+// ==========================================
 type Parser struct {
 	l         *Lexer
 	curToken  Token
@@ -198,42 +196,57 @@ func (p *Parser) parseStatement() Node {
 		stmt.Value = p.curToken.Literal
 		stmt.ValueType = p.curToken.Type
 		return stmt
+	case TokenShow: // NEW: Parse the Show command
+		p.nextToken()
+		return ShowNode{Variable: p.curToken.Literal}
 	default:
 		return nil
 	}
 }
 
-type Analyzer struct {
-	SymbolTable map[string]bool
+// ==========================================
+// 4. EXECUTION ENGINE (THE INTERPRETER) - NEW!
+// ==========================================
+type Interpreter struct {
+	Memory map[string]string // Store variables here
 }
 
-func NewAnalyzer() *Analyzer {
-	return &Analyzer{SymbolTable: make(map[string]bool)}
+func NewInterpreter() *Interpreter {
+	return &Interpreter{Memory: make(map[string]string)}
 }
 
-func (a *Analyzer) Analyze(program *Program) bool {
-	fmt.Println("\nRunning AI-Safe Semantic Analysis...")
+func (i *Interpreter) Execute(program *Program) {
+	fmt.Println("\n--- ⚡ Running Program ---")
 
 	for _, node := range program.Statements {
-		if setNode, ok := node.(SetNode); ok {
+		switch stmt := node.(type) {
 
-			if setNode.ValueType == TokenIdent {
+		case TaskNode:
+			// Just a declaration, do nothing in memory
 
-				if !a.SymbolTable[setNode.Value] {
-					fmt.Printf("\nAI-Safe Error: You are trying to set '%s' to '%s', but '%s' is not defined.\n", setNode.Variable, setNode.Value, setNode.Value)
-					fmt.Printf("Fix: If '%s' is text, put quotes around it like \"%s\". If it is a number, write just the digits.\n\n", setNode.Value, setNode.Value)
-					return false
-				}
+		case ReasonNode:
+			// Save the context to the execution environment logs (optional)
+
+		case SetNode:
+			// Actually SAVE the variable into Computer Memory!
+			i.Memory[stmt.Variable] = stmt.Value
+
+		case ShowNode:
+			// Check if variable exists, then PRINT it
+			val, exists := i.Memory[stmt.Variable]
+			if exists {
+				fmt.Printf("🖥️  Output > %s = %s\n", stmt.Variable, val)
+			} else {
+				fmt.Printf("❌ Runtime Error: Cannot show '%s', it is not defined.\n", stmt.Variable)
 			}
-
-			a.SymbolTable[setNode.Variable] = true
 		}
 	}
-
-	fmt.Println("Semantic Analysis Passed: Code is safe and logical!")
-	return true
+	fmt.Println("-------------------------\n✅ Execution Complete.")
 }
 
+// ==========================================
+// 5. RUN THE COMPILER & INTERPRETER
+// ==========================================
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
@@ -241,21 +254,13 @@ func main() {
 		return
 	}
 
-	fmt.Println("Engo Compiler Started...")
+	fmt.Println("🚀 Engo Compiler Started...")
 
 	lexer := NewLexer(string(fileBytes))
 	parser := NewParser(lexer)
 	program := parser.ParseProgram()
 
-	analyzer := NewAnalyzer()
-	isSafe := analyzer.Analyze(program)
-
-	if !isSafe {
-		os.Exit(1)
-	}
-
-	fmt.Println("\n--- Execution Ready ---")
-	for _, statement := range program.Statements {
-		fmt.Println(statement.PrintNode())
-	}
+	// Execute the code using our new Interpreter!
+	interpreter := NewInterpreter()
+	interpreter.Execute(program)
 }
