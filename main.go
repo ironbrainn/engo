@@ -203,6 +203,8 @@ func (p *Parser) parseStatement() Node {
 	case TokenTask:
 		return p.parseTaskStatement()
 	case TokenReason:
+		return p.parseReasonStatement()
+	case TokenSet:
 	}
 }
 
