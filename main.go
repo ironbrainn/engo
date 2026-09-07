@@ -36,7 +36,8 @@ func main() {
 			value := strings.TrimSpace(strings.TrimPrefix(line, "Task:"))
 			tokens = append(tokens, Token{Type: "TASK_DECLARATION", Value: value})
 		} else if strings.HasPrefix(line, "Reason:") {
-			value := strings
+			value := strings.TrimSpace(strings.TrimPrefix(line, "Reason:"))
+			tokens = append(tokens, Token{Type: "CONTEXT_MEMORY", Value: value})
 		}
 	}
 }
