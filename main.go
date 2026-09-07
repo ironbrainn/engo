@@ -76,6 +76,14 @@ func (l *Lexer) NextToken() Token {
 		tok.Type = TokenString
 	case '>':
 		tok = Token{Type: TokenGT, Literal: ">"}
+	case '+':
+		tok = Token{Type: TokenPlus, Literal: "+"}
+	case '-':
+		tok = Token{Type: TokenMinus, Literal: "-"}
+	case '*':
+		tok = Token{Type: TokenMult, Literal: "*"}
+	case '/':
+		tok = Token{Type: TokenDiv, Literal: "/"}
 	default:
 		if isLetter(l.ch) {
 			tok.Literal = l.readIdentifier()
