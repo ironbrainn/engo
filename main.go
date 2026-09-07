@@ -250,4 +250,7 @@ func main() {
 
 	fmt.Println("Abstract Syntax Tree Generated:")
 	fmt.Println("-------------------------------")
+	for _, statement := range program.Statements {
+		fmt.Println(statement.PrintNode())
+	}
 }
