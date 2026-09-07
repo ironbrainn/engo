@@ -205,6 +205,9 @@ func (p *Parser) parseStatement() Node {
 	case TokenReason:
 		return p.parseReasonStatement()
 	case TokenSet:
+		return p.parseSetStatement()
+	default:
+		return nil
 	}
 }
 
