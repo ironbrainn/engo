@@ -147,6 +147,10 @@ type TaskNode struct {
 	Name string
 }
 
+func (t TaskNode) PrintNode()string {return fmt.Sprintf("AST Node: Task -> [%s]", t.Name)}
+
+type
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
