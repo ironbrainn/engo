@@ -147,9 +147,15 @@ type TaskNode struct {
 	Name string
 }
 
-func (t TaskNode) PrintNode()string {return fmt.Sprintf("AST Node: Task -> [%s]", t.Name)}
+func (t TaskNode) PrintNode() string { return fmt.Sprintf("AST Node: Task -> [%s]", t.Name) }
 
-type
+type ReasonNode struct {
+	Context string
+}
+
+func (r ReasonNode) PrintNode() string {
+	return fmt.Sprintf("AST Node: Context Stored -> [\"%s\"]", r.Context)
+}
 
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
