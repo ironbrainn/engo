@@ -200,7 +200,9 @@ func (p *Parser) ParseProgram() *Program {
 
 func (p *Parser) parseStatement() Node {
 	switch p.curToken.Type {
-
+	case TokenTask:
+		return p.parseTaskStatement()
+	case TokenReason:
 	}
 }
 
