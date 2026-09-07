@@ -211,6 +211,11 @@ func (p *Parser) parseStatement() Node {
 	}
 }
 
+func (p *Parser) parseTaskStatement() Node {
+	p.nextToken()
+	return TaskNode{Name: p.curToken.Literal}
+}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
