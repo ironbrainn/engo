@@ -257,7 +257,7 @@ func main() {
 		return
 	}
 
-	fmt.Println("🚀 Engo Compiler Started...")
+	fmt.Println("Engo Compiler Started...")
 
 	lexer := NewLexer(string(fileBytes))
 	parser := NewParser(lexer)
@@ -267,7 +267,7 @@ func main() {
 	isSafe := analyzer.Analyze(program)
 
 	if !isSafe {
-		os.Exit(1) // Stop execution if code is unsafe
+		os.Exit(1)
 	}
 
 	fmt.Println("\n--- Execution Ready ---")
