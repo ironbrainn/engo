@@ -243,13 +243,10 @@ func (a *Analyzer) Analyze(program *Program) bool {
 		}
 	}
 
-	fmt.Println("✅ Semantic Analysis Passed: Code is safe and logical!")
+	fmt.Println("Semantic Analysis Passed: Code is safe and logical!")
 	return true
 }
 
-// ==========================================
-// 5. RUN THE COMPILER
-// ==========================================
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
