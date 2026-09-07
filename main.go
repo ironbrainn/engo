@@ -267,6 +267,13 @@ func NewInterpreter() *Interpreter {
 	return &Interpreter{Memory: make(map[string]string)}
 }
 
+func (i *Interpreter) resolveValve(val string) string {
+	if memVal, exists := i.Memory[val]; exists {
+		return memVal
+	}
+	return val
+}
+
 func (i *Interpreter) Execute(program *Program) {
 	fmt.Println("\n--- Running Engo Program ---")
 	for _, node := range program.Statements {
