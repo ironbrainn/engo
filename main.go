@@ -258,14 +258,13 @@ func NewInterpreter() *Interpreter {
 }
 
 func (i *Interpreter) Execute(program *Program) {
-	fmt.Println("\n--- ⚡ Running Engo Program ---")
+	fmt.Println("\n--- Running Engo Program ---")
 	for _, node := range program.Statements {
 		i.executeNode(node)
 	}
-	fmt.Println("------------------------------\n✅ Execution Complete.")
+	fmt.Println("------------------------------\nExecution Complete.")
 }
 
-// Recursive function to walk the AST
 func (i *Interpreter) executeNode(node Node) {
 	switch stmt := node.(type) {
 	case SetNode:
@@ -274,21 +273,20 @@ func (i *Interpreter) executeNode(node Node) {
 	case ShowNode:
 		val, exists := i.Memory[stmt.Variable]
 		if exists {
-			fmt.Printf("🖥️  Output > %s = %s\n", stmt.Variable, val)
+			fmt.Printf("Output > %s = %s\n", stmt.Variable, val)
 		} else {
-			fmt.Printf("❌ Runtime Error: '%s' is not defined.\n", stmt.Variable)
+			fmt.Printf("Runtime Error: '%s' is not defined.\n", stmt.Variable)
 		}
 
 	case IfNode:
-		// Phase 3: Evaluate the Math logic dynamically
+
 		leftValStr := i.Memory[stmt.LeftVar]
 		leftVal, _ := strconv.Atoi(leftValStr)
 		rightVal, _ := strconv.Atoi(stmt.RightVal)
 
-		// If true, recursively walk the body of the AST
 		if stmt.Operator == ">" && leftVal > rightVal {
 			for _, bodyNode := range stmt.Body {
-				i.executeNode(bodyNode) // Recursive call!
+				i.executeNode(bodyNode)
 			}
 		}
 	}
