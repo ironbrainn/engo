@@ -285,7 +285,30 @@ func (i *Interpreter) Execute(program *Program) {
 func (i *Interpreter) executeNode(node Node) {
 	switch stmt := node.(type) {
 	case SetNode:
-		i.Memory[stmt.Variable] = stmt.Value
+		leftStr := i.resolveValue(stmt.LeftVal)
+
+		// If there is no math, just save the value
+		if stmt.Operator == "" {
+			i.Memory[stmt.Variable] = leftStr
+		} else {
+			rightStr := i.resolveValue(stmt.RightVal)
+			leftNum, _ := strconv.Atoi(leftStr)
+			rightNum, _ := strconv.Atoi(rightStr)
+
+			var result int
+			switch stmt.Operator {
+			case "+":
+				result = leftNum + rightNum
+			case "-":
+				result = leftNum - rightNum
+			case "*":
+				result = leftNum * rightNum
+			case "/":
+				result = leftNum / rightNum
+			}
+
+			i.Memory[stmt.Variable] = strconv.Itoa(result)
+		}
 
 	case ShowNode:
 		val, exists := i.Memory[stmt.Variable]
