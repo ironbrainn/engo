@@ -40,6 +40,8 @@ func main() {
 			tokens = append(tokens, Token{Type: "CONTEXT_MEMORY", Value: value})
 		} else if strings.HasPrefix(line, "Set") {
 			tokens = append(tokens, Token{Type: "VARIABLE_ASSIGNMENT", Value: line})
+		} else {
+			tokens = append(tokens, Token{Type: "UNKNOWN", Value: line})
 		}
 	}
 }
