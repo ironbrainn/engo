@@ -161,7 +161,6 @@ type SetNode struct {
 	Value    string
 }
 type ShowNode struct{ Variable string }
-
 type IfNode struct {
 	LeftVar  string
 	Operator string
@@ -207,13 +206,7 @@ func (p *Parser) parseStatement() Node {
 		p.nextToken()
 		return ReasonNode{Context: p.curToken.Literal}
 	case TokenSet:
-		stmt := SetNode{}
-		p.nextToken()
-		stmt.Variable = p.curToken.Literal
-		p.nextToken()
-		p.nextToken()
-		stmt.Value = p.curToken.Literal
-		return stmt
+		return p.parseSetStatement()
 	case TokenShow:
 		p.nextToken()
 		return ShowNode{Variable: p.curToken.Literal}
@@ -222,6 +215,28 @@ func (p *Parser) parseStatement() Node {
 	default:
 		return nil
 	}
+}
+
+func (p *Parser) parseSetStatement() Node {
+	stmt := SetNode{}
+	p.nextToken() // Skip 'Set'
+	stmt.Variable = p.curToken.Literal
+
+	p.nextToken() // Skip Variable name
+	p.nextToken() // Skip 'to'
+
+	stmt.LeftVal = p.curToken.Literal // e.g., 'price' or '2000'
+	p.nextToken()
+
+	// Check if there is a math operator next!
+	if p.curToken.Type == TokenPlus || p.curToken.Type == TokenMinus || p.curToken.Type == TokenMult || p.curToken.Type == TokenDiv {
+		stmt.Operator = p.curToken.Literal // e.g., '+'
+		p.nextToken()
+		stmt.RightVal = p.curToken.Literal // e.g., 'tax'
+		p.nextToken()
+	}
+
+	return stmt
 }
 
 func (p *Parser) parseIfStatement() Node {
