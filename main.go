@@ -62,7 +62,13 @@ func (l *Lexer) skipWhitespace() {
 	for {
 		for unicode.IsSpace(l.ch) {
 			if l.ch == '\n' {
+				l.line++
 			}
+			l.readChar()
+		}
+
+		if l.ch == '/' && l.readPosition < len(l.input) && l.input[l.readPosition] == '/' {
+			for
 		}
 	}
 }
