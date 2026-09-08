@@ -387,17 +387,6 @@ func StartREPL() {
 }
 
 func main() {
-	fileBytes, err := os.ReadFile("main.eng")
-	if err != nil {
-		fmt.Println("Error reading main.eng file")
-		return
+	if len(os.Args) > 1 {
 	}
-
-	lexer := NewLexer(string(fileBytes))
-	parser := NewParser(lexer)
-	program := parser.ParseProgram()
-
-	globalEnv := NewEnvironment(nil)
-	interpreter := NewInterpreter(globalEnv)
-	interpreter.Execute(program)
 }
