@@ -371,7 +371,9 @@ func StartREPL() {
 		}
 
 		line := scanner.Text()
-		if strings.TrimSpace(line) == "exist" {
+		if strings.TrimSpace(line) == "exit" {
+			fmt.Println("Goodbye!")
+			break
 		}
 	}
 }
