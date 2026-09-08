@@ -327,7 +327,7 @@ func (i *Interpreter) executeNode(node Node) {
 			case "/":
 				result = leftNum / rightNum
 			}
-			i.Memory[stmt.Variable] = strconv.Itoa(result)
+			i.Env.Set(stmt.Variable, strconv.Itoa(result))
 		}
 
 	case ShowNode:
