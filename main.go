@@ -69,8 +69,11 @@ func (l *Lexer) skipWhitespace() {
 
 		if l.ch == '/' && l.readPosition < len(l.input) && l.input[l.readPosition] == '/' {
 			for l.ch != '\n' && l.ch != 0 {
+				l.readChar()
 			}
+			continue
 		}
+		break
 	}
 }
 
