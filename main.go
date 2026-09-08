@@ -278,6 +278,10 @@ func (e *Environment) Get(name string) (string, bool) {
 	return "", false
 }
 
+func (e *Environment) Set(name, value string) {
+	e.store[name] = value
+}
+
 type Interpreter struct {
 	Memory map[string]string
 }
