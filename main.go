@@ -286,12 +286,12 @@ type Interpreter struct {
 	Env *Environment
 }
 
-func NewInterpreter() *Interpreter {
-	return &Interpreter{Memory: make(map[string]string)}
+func NewInterpreter(env *Environment) *Interpreter {
+	return &Interpreter{Env: env}
 }
 
 func (i *Interpreter) resolveValue(val string) string {
-	if memVal, exists := i.Memory[val]; exists {
+	if memVal, exists := i.Env.Get(val); exists {
 		return memVal
 	}
 	return val
