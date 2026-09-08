@@ -361,6 +361,7 @@ func StartREPL() {
 	Interpreter := NewInterpreter(env)
 
 	fmt.Println("Welcome to Engo Interactive REPL!")
+	fmt.Println("Type your Engo commands below (e.g., 'Set x to 50' or 'Show x'). Type 'exit' to quit.\n")
 }
 
 func main() {
