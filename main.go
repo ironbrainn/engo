@@ -345,9 +345,9 @@ func (i *Interpreter) executeNode(node Node) {
 		rightVal, _ := strconv.Atoi(rightValStr)
 
 		if stmt.Operator == ">" && leftVal > rightVal {
-			for _, bodyNode := range stmt.Body {
-				i.executeNode(bodyNode)
-			}
+			innerEnv := NewEnvironment(i.Env)
+			previousEnv := i.Env
+			i.Env = innerEnv
 		}
 	}
 }
