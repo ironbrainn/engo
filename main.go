@@ -331,7 +331,7 @@ func (i *Interpreter) executeNode(node Node) {
 		}
 
 	case ShowNode:
-		val, exists := i.Memory[stmt.Variable]
+		val, exists := i.Env.Get(stmt.Variable)
 		if exists {
 			fmt.Printf("Output > %s = %s\n", stmt.Variable, val)
 		} else {
