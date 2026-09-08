@@ -358,6 +358,7 @@ func (i *Interpreter) executeNode(node Node) {
 func StartREPL() {
 	scanner := bufio.NewScanner(os.Stdin)
 	env := NewEnvironment(nil)
+	Interpreter := NewInterpreter(env)
 }
 
 func main() {
