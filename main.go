@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"strconv"
@@ -354,7 +355,9 @@ func (i *Interpreter) executeNode(node Node) {
 	}
 }
 
-func StartREPL() {}
+func StartREPL() {
+	scanner := bufio.NewScanner(os.Stdin)
+}
 
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
