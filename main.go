@@ -358,7 +358,7 @@ func (i *Interpreter) executeNode(node Node) {
 func StartREPL() {
 	scanner := bufio.NewScanner(os.Stdin)
 	env := NewEnvironment(nil)
-	Interpreter := NewInterpreter(env)
+	interpreter := NewInterpreter(env)
 
 	fmt.Println("Welcome to Engo Interactive REPL!")
 	fmt.Println("Type your Engo commands below (e.g., 'Set x to 50' or 'Show x'). Type 'exit' to quit.\n")
@@ -382,6 +382,7 @@ func StartREPL() {
 		lexer := NewLexer(line)
 		parser := NewParser(lexer)
 		program := parser.ParseProgram()
+		interpreter.Execute(program)
 	}
 }
 
