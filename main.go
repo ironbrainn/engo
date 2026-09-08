@@ -275,6 +275,7 @@ func (e *Environment) Get(name string) (string, bool) {
 	if e.parent != nil {
 		return e.parent.Get(name)
 	}
+	return "", false
 }
 
 type Interpreter struct {
