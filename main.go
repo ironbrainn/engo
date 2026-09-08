@@ -381,6 +381,7 @@ func StartREPL() {
 
 		lexer := NewLexer(line)
 		parser := NewParser(lexer)
+		program := parser.ParseProgram()
 	}
 }
 
