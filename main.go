@@ -354,6 +354,8 @@ func (i *Interpreter) executeNode(node Node) {
 	}
 }
 
+func StartREPL() {}
+
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
