@@ -375,6 +375,9 @@ func StartREPL() {
 			fmt.Println("Goodbye!")
 			break
 		}
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
 	}
 }
 
