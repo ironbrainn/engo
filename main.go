@@ -348,6 +348,10 @@ func (i *Interpreter) executeNode(node Node) {
 			innerEnv := NewEnvironment(i.Env)
 			previousEnv := i.Env
 			i.Env = innerEnv
+			for _, bodyNode := range stmt.Body {
+				i.executeNode(bodyNode)
+			}
+			i.Env = previousEnv
 		}
 	}
 }
