@@ -267,7 +267,12 @@ func NewEnvironment(parent *Environment) *Environment {
 	return &Environment{store: make(map[string]string), parent: parent}
 }
 
-func (e *Environment) Get(name string) (string, bool) {}
+func (e *Environment) Get(name string) (string, bool) {
+	val, exists := e.store[name]
+	if exists {
+		return val, true
+	}
+}
 
 type Interpreter struct {
 	Memory map[string]string
