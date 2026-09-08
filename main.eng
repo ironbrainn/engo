@@ -2,7 +2,7 @@ Task calculate Delivery
 Set price to 1000
 Set tax to 200
 
-Set total price + tax
+Set total to price + tax
 
 If total > 1000
     Set fee to 0
