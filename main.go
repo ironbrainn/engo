@@ -263,7 +263,9 @@ type Environment struct {
 	parent *Environment
 }
 
-func NewEnvironment(parent *Environment) *Environment {}
+func NewEnvironment(parent *Environment) *Environment {
+	return &Environment{store: make(map[string]string), parent: parent}
+}
 
 type Interpreter struct {
 	Memory map[string]string
