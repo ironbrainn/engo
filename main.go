@@ -270,9 +270,6 @@ func (p *Parser) parseIfStatement() Node {
 	return stmt
 }
 
-// ==========================================
-// PHASE 3: THE BACKEND (Tree-Walking Interpreter)
-// ==========================================
 type Interpreter struct {
 	Memory map[string]string
 }
@@ -289,11 +286,11 @@ func (i *Interpreter) resolveValue(val string) string {
 }
 
 func (i *Interpreter) Execute(program *Program) {
-	fmt.Println("\n--- ⚡ Running Engo Program ---")
+	fmt.Println("\n--- Running Engo Program ---")
 	for _, node := range program.Statements {
 		i.executeNode(node)
 	}
-	fmt.Println("------------------------------\n✅ Execution Complete.")
+	fmt.Println("------------------------------\nExecution Complete.")
 }
 
 func (i *Interpreter) executeNode(node Node) {
@@ -324,9 +321,9 @@ func (i *Interpreter) executeNode(node Node) {
 	case ShowNode:
 		val, exists := i.Memory[stmt.Variable]
 		if exists {
-			fmt.Printf("🖥️  Output > %s = %s\n", stmt.Variable, val)
+			fmt.Printf("Output > %s = %s\n", stmt.Variable, val)
 		} else {
-			fmt.Printf("❌ Runtime Error: '%s' is not defined.\n", stmt.Variable)
+			fmt.Printf("Runtime Error: '%s' is not defined.\n", stmt.Variable)
 		}
 
 	case IfNode:
@@ -343,9 +340,6 @@ func (i *Interpreter) executeNode(node Node) {
 	}
 }
 
-// ==========================================
-// RUNNER
-// ==========================================
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
