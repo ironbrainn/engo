@@ -335,7 +335,7 @@ func (i *Interpreter) executeNode(node Node) {
 		if exists {
 			fmt.Printf("Output > %s = %s\n", stmt.Variable, val)
 		} else {
-			fmt.Printf("Runtime Error: '%s' is not defined.\n", stmt.Variable)
+			fmt.Printf("Memory Error: '%s' is not defined in this scope.\n", stmt.Variable)
 		}
 
 	case IfNode:
