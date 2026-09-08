@@ -367,6 +367,7 @@ func main() {
 	parser := NewParser(lexer)
 	program := parser.ParseProgram()
 
-	interpreter := NewInterpreter()
+	globalEnv := NewEnvironment(nil)
+	interpreter := NewInterpreter(globalEnv)
 	interpreter.Execute(program)
 }
