@@ -263,6 +263,8 @@ type Environment struct {
 	parent *Environment
 }
 
+func NewEnvironment(parent *Environment) *Environment {}
+
 type Interpreter struct {
 	Memory map[string]string
 }
