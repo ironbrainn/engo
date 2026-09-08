@@ -258,6 +258,8 @@ func (p *Parser) parseIfStatement() Node {
 	return stmt
 }
 
+type Environment struct{}
+
 type Interpreter struct {
 	Memory map[string]string
 }
