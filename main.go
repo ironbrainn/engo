@@ -384,6 +384,9 @@ func StartREPL() {
 		program := parser.ParseProgram()
 		interpreter.Execute(program)
 	}
+	if err := scanner.Err(); err != nil {
+		fmt.Printf("Scanner error: %v\n", err)
+	}
 }
 
 func main() {
