@@ -60,6 +60,10 @@ func (l *Lexer) readChar() {
 
 func (l *Lexer) skipWhitespace() {
 	for {
+		for unicode.IsSpace(l.ch) {
+			if l.ch == '\n' {
+			}
+		}
 	}
 }
 
