@@ -379,7 +379,8 @@ func StartREPL() {
 			continue
 		}
 
-		lexar := NewLexer(line)
+		lexer := NewLexer(line)
+		parser := NewParser(lexer)
 	}
 }
 
