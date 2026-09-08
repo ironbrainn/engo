@@ -1,12 +1,11 @@
 Task calculate Delivery
-Set price to 1000
-Set tax to 200
-
-Set total to price + tax
+Set total to 1200
+Set fee to 200
 
 If total > 1000
-    Set fee to 0
+    Set discount to 50
+    Show discount
 End
 
-Show total
 Show fee
+Show discount
