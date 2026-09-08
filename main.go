@@ -40,6 +40,7 @@ type Lexer struct {
 	position     int
 	readPosition int
 	ch           rune
+	line         int
 }
 
 func NewLexer(input string) *Lexer {
