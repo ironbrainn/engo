@@ -310,7 +310,7 @@ func (i *Interpreter) executeNode(node Node) {
 	case SetNode:
 		leftStr := i.resolveValue(stmt.LeftVal)
 		if stmt.Operator == "" {
-			i.Memory[stmt.Variable] = leftStr
+			i.Env.Set(stmt.Variable, leftStr)
 		} else {
 			rightStr := i.resolveValue(stmt.RightVal)
 			leftNum, _ := strconv.Atoi(leftStr)
