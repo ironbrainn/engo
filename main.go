@@ -362,6 +362,14 @@ func StartREPL() {
 
 	fmt.Println("Welcome to Engo Interactive REPL!")
 	fmt.Println("Type your Engo commands below (e.g., 'Set x to 50' or 'Show x'). Type 'exit' to quit.\n")
+
+	for {
+		fmt.Print("engo> ")
+		scanned := scanner.Scan()
+		if !scanned {
+			break
+		}
+	}
 }
 
 func main() {
