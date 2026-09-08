@@ -369,6 +369,10 @@ func StartREPL() {
 		if !scanned {
 			break
 		}
+
+		line := scanner.Text()
+		if strings.TrimSpace(line) == "exist" {
+		}
 	}
 }
 
