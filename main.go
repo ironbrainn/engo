@@ -396,5 +396,7 @@ func main() {
 		}
 
 		lexer := NewLexer(string(fileBytes))
+		parser := NewParser(lexer)
+		program := parser.ParseProgram()
 	}
 }
