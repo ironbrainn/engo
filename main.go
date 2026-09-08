@@ -401,5 +401,10 @@ func main() {
 
 		globalEnv := NewEnvironment(nil)
 		interpreter := NewInterpreter(globalEnv)
+
+		fmt.Printf("\n Running Engo File: %s...", filename)
+		interpreter.Execute(program)
+	} else {
+		StartREPL()
 	}
 }
