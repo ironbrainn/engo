@@ -390,5 +390,9 @@ func main() {
 	if len(os.Args) > 1 {
 		filename := os.Args[1]
 		fileBytes, err := os.ReadFile(filename)
+		if err != nil {
+			fmt.Printf("Error reading file: %s\n", filename)
+			return
+		}
 	}
 }
