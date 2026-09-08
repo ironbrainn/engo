@@ -259,7 +259,8 @@ func (p *Parser) parseIfStatement() Node {
 }
 
 type Environment struct {
-	store map[string]string
+	store  map[string]string
+	parent *Environment
 }
 
 type Interpreter struct {
