@@ -394,5 +394,7 @@ func main() {
 			fmt.Printf("Error reading file: %s\n", filename)
 			return
 		}
+
+		lexer := NewLexer(string(fileBytes))
 	}
 }
