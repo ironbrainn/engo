@@ -298,11 +298,9 @@ func (i *Interpreter) resolveValue(val string) string {
 }
 
 func (i *Interpreter) Execute(program *Program) {
-	fmt.Println("\nRunning Engo Program...")
 	for _, node := range program.Statements {
 		i.executeNode(node)
 	}
-	fmt.Println("Execution Complete.")
 }
 
 func (i *Interpreter) executeNode(node Node) {
