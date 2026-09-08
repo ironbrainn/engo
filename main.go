@@ -272,6 +272,9 @@ func (e *Environment) Get(name string) (string, bool) {
 	if exists {
 		return val, true
 	}
+	if e.parent != nil {
+		return e.parent.Get(name)
+	}
 }
 
 type Interpreter struct {
