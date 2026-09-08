@@ -359,6 +359,8 @@ func StartREPL() {
 	scanner := bufio.NewScanner(os.Stdin)
 	env := NewEnvironment(nil)
 	Interpreter := NewInterpreter(env)
+
+	fmt.Println("Welcome to Engo Interactive REPL!")
 }
 
 func main() {
