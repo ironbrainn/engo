@@ -8,9 +8,6 @@ import (
 	"unicode"
 )
 
-// ==========================================
-// PHASE 2: THE FRONTEND (Lexer)
-// ==========================================
 type TokenType string
 
 const (
@@ -61,11 +58,10 @@ func (l *Lexer) readChar() {
 
 func (l *Lexer) skipWhitespace() {
 	for {
-		// Skip spaces and newlines
 		for unicode.IsSpace(l.ch) {
 			l.readChar()
 		}
-		// Skip // Comments!
+
 		if l.ch == '/' && l.readPosition < len(l.input) && l.input[l.readPosition] == '/' {
 			for l.ch != '\n' && l.ch != 0 {
 				l.readChar()
@@ -147,9 +143,6 @@ func lookupKeyword(ident string) TokenType {
 	return TokenIdent
 }
 
-// ==========================================
-// PHASE 2: ABSTRACT SYNTAX TREE (AST)
-// ==========================================
 type Node interface{}
 type Program struct{ Statements []Node }
 type TaskNode struct{ Name string }
@@ -167,9 +160,6 @@ type IfNode struct {
 	Body     []Node
 }
 
-// ==========================================
-// PHASE 2: THE FRONTEND (Strict Parser)
-// ==========================================
 type Parser struct {
 	l         *Lexer
 	curToken  Token
@@ -190,7 +180,6 @@ func (p *Parser) nextToken() {
 
 func (p *Parser) ParseProgram() *Program {
 	program := &Program{}
-	// Strict Loop: Let parseStatement advance the tokens itself.
 	for p.curToken.Type != TokenEOF {
 		stmt := p.parseStatement()
 		if stmt != nil {
@@ -211,48 +200,48 @@ func (p *Parser) parseStatement() Node {
 	case TokenIf:
 		return p.parseIfStatement()
 	default:
-		// If unrecognized, skip safely to prevent infinite loops
+
 		p.nextToken()
 		return nil
 	}
 }
 
 func (p *Parser) parseTaskStatement() Node {
-	p.nextToken() // skip Task
+	p.nextToken()
 	stmt := TaskNode{Name: p.curToken.Literal}
-	p.nextToken() // skip name
+	p.nextToken()
 	return stmt
 }
 
 func (p *Parser) parseSetStatement() Node {
 	stmt := SetNode{}
-	p.nextToken() // skip Set
+	p.nextToken()
 	stmt.Variable = p.curToken.Literal
-	p.nextToken() // skip variable
-	p.nextToken() // skip 'to'
+	p.nextToken()
+	p.nextToken()
 
 	stmt.LeftVal = p.curToken.Literal
-	p.nextToken() // skip LeftVal
+	p.nextToken()
 
 	if p.curToken.Type == TokenPlus || p.curToken.Type == TokenMinus || p.curToken.Type == TokenMult || p.curToken.Type == TokenDiv {
 		stmt.Operator = p.curToken.Literal
-		p.nextToken() // skip operator
+		p.nextToken()
 		stmt.RightVal = p.curToken.Literal
-		p.nextToken() // skip RightVal
+		p.nextToken()
 	}
 	return stmt
 }
 
 func (p *Parser) parseShowStatement() Node {
-	p.nextToken() // skip Show
+	p.nextToken()
 	stmt := ShowNode{Variable: p.curToken.Literal}
-	p.nextToken() // skip variable
+	p.nextToken()
 	return stmt
 }
 
 func (p *Parser) parseIfStatement() Node {
 	stmt := IfNode{}
-	p.nextToken() // skip If
+	p.nextToken()
 	stmt.LeftVar = p.curToken.Literal
 	p.nextToken()
 	stmt.Operator = p.curToken.Literal
@@ -260,13 +249,12 @@ func (p *Parser) parseIfStatement() Node {
 	stmt.RightVal = p.curToken.Literal
 	p.nextToken()
 
-	// Parse body strictly until End or EOF
 	for p.curToken.Type != TokenEnd && p.curToken.Type != TokenEOF {
 		if bodyStmt := p.parseStatement(); bodyStmt != nil {
 			stmt.Body = append(stmt.Body, bodyStmt)
 		}
 	}
-	p.nextToken() // skip End
+	p.nextToken()
 	return stmt
 }
 
