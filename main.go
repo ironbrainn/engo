@@ -378,6 +378,8 @@ func StartREPL() {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
+
+		lexar := NewLexer(line)
 	}
 }
 
