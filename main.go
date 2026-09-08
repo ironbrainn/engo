@@ -283,7 +283,7 @@ func (e *Environment) Set(name, value string) {
 }
 
 type Interpreter struct {
-	Memory map[string]string
+	Env *Environment
 }
 
 func NewInterpreter() *Interpreter {
