@@ -8,11 +8,13 @@ import (
 	"unicode"
 )
 
+// ==========================================
+// PHASE 2: THE FRONTEND (Lexer)
+// ==========================================
 type TokenType string
 
 const (
 	TokenTask    TokenType = "TASK"
-	TokenReason  TokenType = "REASON"
 	TokenSet     TokenType = "SET"
 	TokenTo      TokenType = "TO"
 	TokenShow    TokenType = "SHOW"
@@ -25,7 +27,6 @@ const (
 	TokenDiv     TokenType = "/"
 	TokenIdent   TokenType = "IDENTIFIER"
 	TokenNum     TokenType = "NUMBER"
-	TokenString  TokenType = "STRING"
 	TokenEOF     TokenType = "EOF"
 	TokenIllegal TokenType = "ILLEGAL"
 )
@@ -40,7 +41,6 @@ type Lexer struct {
 	position     int
 	readPosition int
 	ch           rune
-	line         int
 }
 
 func NewLexer(input string) *Lexer {
@@ -61,13 +61,11 @@ func (l *Lexer) readChar() {
 
 func (l *Lexer) skipWhitespace() {
 	for {
+		// Skip spaces and newlines
 		for unicode.IsSpace(l.ch) {
-			if l.ch == '\n' {
-				l.line++
-			}
 			l.readChar()
 		}
-
+		// Skip // Comments!
 		if l.ch == '/' && l.readPosition < len(l.input) && l.input[l.readPosition] == '/' {
 			for l.ch != '\n' && l.ch != 0 {
 				l.readChar()
@@ -85,9 +83,6 @@ func (l *Lexer) NextToken() Token {
 	switch l.ch {
 	case 0:
 		tok = Token{Type: TokenEOF, Literal: ""}
-	case '"':
-		tok.Literal = l.readString()
-		tok.Type = TokenString
 	case '>':
 		tok = Token{Type: TokenGT, Literal: ">"}
 	case '+':
@@ -131,27 +126,13 @@ func (l *Lexer) readNumber() string {
 	return string(l.input[position:l.position])
 }
 
-func (l *Lexer) readString() string {
-	position := l.position + 1
-	for {
-		l.readChar()
-		if l.ch == '"' || l.ch == 0 {
-			break
-		}
-	}
-	return string(l.input[position:l.position])
-}
-
 func isLetter(ch rune) bool { return unicode.IsLetter(ch) || ch == '_' }
 func isDigit(ch rune) bool  { return unicode.IsDigit(ch) }
 
 func lookupKeyword(ident string) TokenType {
-	lowerIdent := strings.ToLower(ident)
-	switch lowerIdent {
+	switch strings.ToLower(ident) {
 	case "task":
 		return TokenTask
-	case "reason":
-		return TokenReason
 	case "set":
 		return TokenSet
 	case "to":
@@ -166,10 +147,12 @@ func lookupKeyword(ident string) TokenType {
 	return TokenIdent
 }
 
+// ==========================================
+// PHASE 2: ABSTRACT SYNTAX TREE (AST)
+// ==========================================
 type Node interface{}
 type Program struct{ Statements []Node }
 type TaskNode struct{ Name string }
-type ReasonNode struct{ Context string }
 type SetNode struct {
 	Variable string
 	LeftVal  string
@@ -184,6 +167,9 @@ type IfNode struct {
 	Body     []Node
 }
 
+// ==========================================
+// PHASE 2: THE FRONTEND (Strict Parser)
+// ==========================================
 type Parser struct {
 	l         *Lexer
 	curToken  Token
@@ -204,11 +190,12 @@ func (p *Parser) nextToken() {
 
 func (p *Parser) ParseProgram() *Program {
 	program := &Program{}
+	// Strict Loop: Let parseStatement advance the tokens itself.
 	for p.curToken.Type != TokenEOF {
-		if stmt := p.parseStatement(); stmt != nil {
+		stmt := p.parseStatement()
+		if stmt != nil {
 			program.Statements = append(program.Statements, stmt)
 		}
-		p.nextToken()
 	}
 	return program
 }
@@ -216,65 +203,76 @@ func (p *Parser) ParseProgram() *Program {
 func (p *Parser) parseStatement() Node {
 	switch p.curToken.Type {
 	case TokenTask:
-		p.nextToken()
-		return TaskNode{Name: p.curToken.Literal}
-	case TokenReason:
-		p.nextToken()
-		return ReasonNode{Context: p.curToken.Literal}
+		return p.parseTaskStatement()
 	case TokenSet:
 		return p.parseSetStatement()
 	case TokenShow:
-		p.nextToken()
-		return ShowNode{Variable: p.curToken.Literal}
+		return p.parseShowStatement()
 	case TokenIf:
 		return p.parseIfStatement()
 	default:
+		// If unrecognized, skip safely to prevent infinite loops
+		p.nextToken()
 		return nil
 	}
 }
 
+func (p *Parser) parseTaskStatement() Node {
+	p.nextToken() // skip Task
+	stmt := TaskNode{Name: p.curToken.Literal}
+	p.nextToken() // skip name
+	return stmt
+}
+
 func (p *Parser) parseSetStatement() Node {
 	stmt := SetNode{}
-	p.nextToken()
+	p.nextToken() // skip Set
 	stmt.Variable = p.curToken.Literal
-
-	p.nextToken()
-	p.nextToken()
+	p.nextToken() // skip variable
+	p.nextToken() // skip 'to'
 
 	stmt.LeftVal = p.curToken.Literal
-	p.nextToken()
+	p.nextToken() // skip LeftVal
 
 	if p.curToken.Type == TokenPlus || p.curToken.Type == TokenMinus || p.curToken.Type == TokenMult || p.curToken.Type == TokenDiv {
 		stmt.Operator = p.curToken.Literal
-		p.nextToken()
+		p.nextToken() // skip operator
 		stmt.RightVal = p.curToken.Literal
-		p.nextToken()
+		p.nextToken() // skip RightVal
 	}
+	return stmt
+}
+
+func (p *Parser) parseShowStatement() Node {
+	p.nextToken() // skip Show
+	stmt := ShowNode{Variable: p.curToken.Literal}
+	p.nextToken() // skip variable
 	return stmt
 }
 
 func (p *Parser) parseIfStatement() Node {
 	stmt := IfNode{}
-	p.nextToken()
-
+	p.nextToken() // skip If
 	stmt.LeftVar = p.curToken.Literal
 	p.nextToken()
-
 	stmt.Operator = p.curToken.Literal
 	p.nextToken()
-
 	stmt.RightVal = p.curToken.Literal
 	p.nextToken()
 
+	// Parse body strictly until End or EOF
 	for p.curToken.Type != TokenEnd && p.curToken.Type != TokenEOF {
 		if bodyStmt := p.parseStatement(); bodyStmt != nil {
 			stmt.Body = append(stmt.Body, bodyStmt)
 		}
-		p.nextToken()
 	}
+	p.nextToken() // skip End
 	return stmt
 }
 
+// ==========================================
+// PHASE 3: THE BACKEND (Tree-Walking Interpreter)
+// ==========================================
 type Interpreter struct {
 	Memory map[string]string
 }
@@ -291,19 +289,17 @@ func (i *Interpreter) resolveValue(val string) string {
 }
 
 func (i *Interpreter) Execute(program *Program) {
-	fmt.Println("\n--- Running Engo Program ---")
+	fmt.Println("\n--- ⚡ Running Engo Program ---")
 	for _, node := range program.Statements {
 		i.executeNode(node)
 	}
-	fmt.Println("------------------------------\nExecution Complete.")
+	fmt.Println("------------------------------\n✅ Execution Complete.")
 }
 
 func (i *Interpreter) executeNode(node Node) {
 	switch stmt := node.(type) {
 	case SetNode:
 		leftStr := i.resolveValue(stmt.LeftVal)
-
-		// If there is no math, just save the value
 		if stmt.Operator == "" {
 			i.Memory[stmt.Variable] = leftStr
 		} else {
@@ -322,23 +318,22 @@ func (i *Interpreter) executeNode(node Node) {
 			case "/":
 				result = leftNum / rightNum
 			}
-
 			i.Memory[stmt.Variable] = strconv.Itoa(result)
 		}
 
 	case ShowNode:
 		val, exists := i.Memory[stmt.Variable]
 		if exists {
-			fmt.Printf("Output > %s = %s\n", stmt.Variable, val)
+			fmt.Printf("🖥️  Output > %s = %s\n", stmt.Variable, val)
 		} else {
-			fmt.Printf("Runtime Error: '%s' is not defined.\n", stmt.Variable)
+			fmt.Printf("❌ Runtime Error: '%s' is not defined.\n", stmt.Variable)
 		}
 
 	case IfNode:
-
-		leftValStr := i.Memory[stmt.LeftVar]
+		leftValStr := i.resolveValue(stmt.LeftVar)
 		leftVal, _ := strconv.Atoi(leftValStr)
-		rightVal, _ := strconv.Atoi(stmt.RightVal)
+		rightValStr := i.resolveValue(stmt.RightVal)
+		rightVal, _ := strconv.Atoi(rightValStr)
 
 		if stmt.Operator == ">" && leftVal > rightVal {
 			for _, bodyNode := range stmt.Body {
@@ -348,6 +343,9 @@ func (i *Interpreter) executeNode(node Node) {
 	}
 }
 
+// ==========================================
+// RUNNER
+// ==========================================
 func main() {
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
