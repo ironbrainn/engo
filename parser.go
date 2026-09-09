@@ -57,7 +57,7 @@ func (p *Parser) parseStatement() Statement {
 		return nil
 	default:
 
-		p.Errors = append(p.Errors, fmt.Sprintf("invalid English context at '%s'", p.curToken.Literal))
+		p.Errors = append(p.Errors, fmt.Sprintf("invalid english context at '%s'", p.curToken.Literal))
 		p.panicModeRecovery()
 		return nil
 	}
