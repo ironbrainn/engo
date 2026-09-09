@@ -10,4 +10,5 @@ func Eval(node Node, env *Environment) Object {
 		env.Set(node.Name, val)
 		return val
 	}
+	return nil
 }
