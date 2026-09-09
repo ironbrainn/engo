@@ -44,7 +44,7 @@ func (p *Parser) parseStatement() Statement {
 	case CREATE_VAR:
 		stmt := p.parseVarDeclaration()
 		if stmt == nil {
-			return nil // Explicitly return nil interface to prevent crash
+			return nil
 		}
 		return stmt
 	case LOOP_START:
@@ -54,9 +54,9 @@ func (p *Parser) parseStatement() Statement {
 		}
 		return stmt
 	case DELIMITER:
-		return nil // Ignore empty lines/periods
+		return nil
 	default:
-		// Panic Mode Error Recovery Trigger
+
 		p.Errors = append(p.Errors, fmt.Sprintf("invalid English context at '%s'", p.curToken.Literal))
 		p.panicModeRecovery()
 		return nil
