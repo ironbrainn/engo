@@ -2,4 +2,7 @@ package main
 
 type TokenType string
 
-const ()
+const (
+	ILLEGAL TokenType = "ILLEGAL"
+	EOF     TokenType = "EOF"
+)
