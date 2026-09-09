@@ -7,5 +7,7 @@ func Eval(node Node, env *Environment) Object {
 
 	case *VarDeclarationNode:
 		val := &Integer{Value: 0}
+		env.Set(node.Name, val)
+		return val
 	}
 }
