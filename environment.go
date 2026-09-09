@@ -5,8 +5,9 @@ type Environment struct {
 	outer *Environment
 }
 
-func NewEnvironment() *Environment  {
+func NewEnvironment() *Environment {
 	return &Environment{
-		store:
+		store: make(map[string]Object),
+		outer: nil,
 	}
 }
