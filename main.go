@@ -14,7 +14,7 @@ func main() {
 	}
 
 	input := string(fileBytes)
-	fmt.Println("--- Phase 1: Lexical Analysis Test ---")
+	fmt.Println("--- Phase 2: AST & Panic Mode Recovery Test ---")
 	fmt.Printf("Raw Code:\n%s\n", input)
 	fmt.Println("\nGenerated Tokens:")
 
