@@ -1,2 +1,3 @@
-please create variable named score
-check if score > 10.
+create variable named score.
+this is invalid english code that will trigger panic mode.
+repeat until score is 10.
