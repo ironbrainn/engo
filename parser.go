@@ -14,7 +14,7 @@ func NewParser(l *Lexer) *Parser {
 		l:      l,
 		Errors: []string{},
 	}
-	// Read two tokens so both curToken and peekToken are populated
+
 	p.nextToken()
 	p.nextToken()
 	return p
@@ -25,7 +25,6 @@ func (p *Parser) nextToken() {
 	p.peekToken = p.l.NextToken()
 }
 
-// ParseProgram initializes the Top-Down structure
 func (p *Parser) ParseProgram() *Program {
 	program := &Program{}
 	program.Statements = []Statement{}
@@ -40,7 +39,6 @@ func (p *Parser) ParseProgram() *Program {
 	return program
 }
 
-// Syntax-Directed Translation (SDT) Context Check
 func (p *Parser) parseStatement() Statement {
 	switch p.curToken.Type {
 	case CREATE_VAR:
@@ -48,9 +46,9 @@ func (p *Parser) parseStatement() Statement {
 	case LOOP_START:
 		return p.parseLoopBlock()
 	case DELIMITER:
-		return nil // Ignore empty lines/periods
+		return nil
 	default:
-		// Panic Mode Error Recovery Trigger
+
 		p.Errors = append(p.Errors, fmt.Sprintf("invalid English context at '%s'", p.curToken.Literal))
 		p.panicModeRecovery()
 		return nil
