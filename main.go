@@ -27,4 +27,7 @@ func main() {
 			fmt.Printf(" - %s\n", msg)
 		}
 	}
+
+	fmt.Println("\n Generated AST Nodes:")
+	for _, stmt := range program.Statements {}
 }
