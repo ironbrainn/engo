@@ -32,7 +32,8 @@ func main() {
 	for _, stmt := range program.Statements {
 		switch node := stmt.(type) {
 		case *VarDeclarationNode:fmt.Printf(" -> VarDeclaration: Token='%s', Name='%s'\n", node.TokenLiteral(), node.Name)
-		
+		case *LoopBlockNode:fmt.Printf(" -> LoopBlock: Token='%s'\n", node.TokenLiteral())
+		default:fmt.Printf(" -> Unknown Node: %T\n", stmt)
 		}
 	}
 }
