@@ -37,19 +37,16 @@ func (l *Lexer) NextToken() Token {
 
 		ch := l.input[l.pos]
 
-		// Flexible Delimiters
 		if ch == '.' || ch == '\n' {
 			l.pos++
 			return Token{Type: DELIMITER, Literal: string(ch)}
 		}
 
-		// Check Operators
 		if ch == '>' || ch == '<' || ch == '=' {
 			l.pos++
 			return Token{Type: IDENT, Literal: string(ch)}
 		}
 
-		// Check Numbers
 		if unicode.IsDigit(rune(ch)) {
 			start := l.pos
 			for l.pos < len(l.input) && unicode.IsDigit(rune(l.input[l.pos])) {
@@ -58,7 +55,6 @@ func (l *Lexer) NextToken() Token {
 			return Token{Type: NUMBER, Literal: l.input[start:l.pos]}
 		}
 
-		// Multi-Word Phrases Look-ahead
 		remaining := strings.ToLower(l.input[l.pos:])
 		matchedPhrase := ""
 		var matchedType TokenType
@@ -77,7 +73,6 @@ func (l *Lexer) NextToken() Token {
 			return Token{Type: matchedType, Literal: matchedPhrase}
 		}
 
-		// Single Words / Identifiers & Noise Filtering
 		if unicode.IsLetter(rune(ch)) {
 			start := l.pos
 			for l.pos < len(l.input) && unicode.IsLetter(rune(l.input[l.pos])) {
@@ -85,14 +80,12 @@ func (l *Lexer) NextToken() Token {
 			}
 			word := l.input[start:l.pos]
 
-			// Noise Filter Engine triggers here
 			if noiseWords[strings.ToLower(word)] {
-				continue // Skip the noise word and get the next token!
+				continue
 			}
 			return Token{Type: IDENT, Literal: word}
 		}
 
-		// Illegal character
 		l.pos++
 		return Token{Type: ILLEGAL, Literal: string(ch)}
 	}
