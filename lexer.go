@@ -10,7 +10,6 @@ var noiseWords = map[string]bool{
 	"value": true, "called": true, "named": true, "should": true,
 }
 
-// Multi-Word Phrase Map
 var phraseMap = map[string]TokenType{
 	"create variable":    CREATE_VAR,
 	"make dynamic field": CREATE_VAR,
