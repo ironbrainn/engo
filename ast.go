@@ -12,3 +12,7 @@ type Statement interface {
 type Prgram struct {
 	Statements []Statement
 }
+
+func (p *Program) TokenLiteral() string {
+	if len(p.Statements) > 0
+}
