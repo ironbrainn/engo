@@ -25,4 +25,5 @@ type VarDeclarationNode struct {
 	Name  string
 }
 
-func (v *VarDeclarationNode) statementNode() {}
+func (v *VarDeclarationNode) statementNode()       {}
+func (v *VarDeclarationNode) TokenLiteral() string { return v.Token.Literal }
