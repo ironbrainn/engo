@@ -8,3 +8,7 @@ type Statement interface {
 	Node
 	statementNode()
 }
+
+type Prgram struct {
+	Statements []Statement
+}
