@@ -68,15 +68,13 @@ func (l *Lexer) readPhraseOrIdent() Token {
 	}
 	cleanText := strings.Join(cleanWords, " ")
 
-	// Multi-Word Phrase Scanner Look-ahead
 	for phrase, tokenType := range phraseMap {
 		if strings.HasPrefix(cleanText, phrase) {
-			// Calculate exact jump position to avoid swallowing extra words
+
 			return Token{Type: tokenType, Literal: phrase}
 		}
 	}
 
-	// Default to IDENTIFIER if no phrase matches
 	if len(cleanWords) > 0 {
 		return Token{Type: IDENT, Literal: cleanWords[0]}
 	}
