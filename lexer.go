@@ -37,13 +37,11 @@ func (l *Lexer) NextToken() Token {
 
 	ch := l.input[l.pos]
 
-	// Flexible Delimiters: Track period (.) and newlines (\n)
 	if ch == '.' || ch == '\n' {
 		l.pos++
 		return Token{Type: DELIMITER, Literal: string(ch)}
 	}
 
-	// Read full words or phrases
 	if unicode.IsLetter(rune(ch)) {
 		return l.readPhraseOrIdent()
 	}
