@@ -10,4 +10,7 @@ const (
 
 	CREATE_VAR   TokenType = "CREATE_VAR"
 	IF_CONDITION TokenType = "IF_CONDITION"
+	LOOP_START   TokenType = "LOOP_START"
+
+	IDENT TokenType = "IDENT"
 )
