@@ -1,3 +1,6 @@
 package main
 
-func Eval(node Node, env *Environment) Object {}
+func Eval(node Node, env *Environment) Object {
+	switch node := node.(type) {
+	}
+}
