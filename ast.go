@@ -19,3 +19,8 @@ func (p *Program) TokenLiteral() string {
 	}
 	return ""
 }
+
+type VarDeclarationNode struct {
+	Token Token
+	Name  string
+}
