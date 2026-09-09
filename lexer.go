@@ -53,7 +53,6 @@ func (l *Lexer) NextToken() Token {
 func (l *Lexer) readPhraseOrIdent() Token {
 	startPos := l.pos
 
-	// Read until we hit a delimiter or special character
 	for l.pos < len(l.input) && (unicode.IsLetter(rune(l.input[l.pos])) || l.input[l.pos] == ' ') {
 		l.pos++
 	}
