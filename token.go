@@ -12,5 +12,6 @@ const (
 	IF_CONDITION TokenType = "IF_CONDITION"
 	LOOP_START   TokenType = "LOOP_START"
 
-	IDENT TokenType = "IDENT"
+	IDENT  TokenType = "IDENT"
+	NUMBER TokenType = "NUMBER"
 )
