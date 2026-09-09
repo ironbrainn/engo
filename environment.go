@@ -11,3 +11,5 @@ func NewEnvironment() *Environment {
 		outer: nil,
 	}
 }
+
+func (e *Environment) Get(name string) (Object, bool) {}
