@@ -8,5 +8,6 @@ const (
 
 	DELIMITER TokenType = "DELIMITER"
 
-	CREATE_VAR TokenType = "CREATE_VAR"
+	CREATE_VAR   TokenType = "CREATE_VAR"
+	IF_CONDITION TokenType = "IF_CONDITION"
 )
