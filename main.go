@@ -23,7 +23,7 @@ func main() {
 
 	if len(parser.Errors) > 0 {
 		fmt.Println("\n parser Errors Caught (Panic Mode Recovered):")
-		for _, msg := range.parser.Errors {
+		for _, msg := range parser.Errors {
 			fmt.Printf(" - %s\n", msg)
 		}
 	}
@@ -31,9 +31,12 @@ func main() {
 	fmt.Println("\n Generated AST Nodes:")
 	for _, stmt := range program.Statements {
 		switch node := stmt.(type) {
-		case *VarDeclarationNode:fmt.Printf(" -> VarDeclaration: Token='%s', Name='%s'\n", node.TokenLiteral(), node.Name)
-		case *LoopBlockNode:fmt.Printf(" -> LoopBlock: Token='%s'\n", node.TokenLiteral())
-		default:fmt.Printf(" -> Unknown Node: %T\n", stmt)
+		case *VarDeclarationNode:
+			fmt.Printf(" -> VarDeclaration: Token='%s', Name='%s'\n", node.TokenLiteral(), node.Name)
+		case *LoopBlockNode:
+			fmt.Printf(" -> LoopBlock: Token='%s'\n", node.TokenLiteral())
+		default:
+			fmt.Printf(" -> Unknown Node: %T\n", stmt)
 		}
 	}
 }
