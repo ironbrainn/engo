@@ -40,3 +40,6 @@ type LoopBlockNode struct {
 	RangeConstraint Expression
 	Body            []Statement
 }
+
+func (l *LoopBlockNode) statementNode()       {}
+func (l *LoopBlockNode) TokenLiteral() string { return l.Token.Literal }
