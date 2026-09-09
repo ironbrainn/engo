@@ -6,7 +6,7 @@ import (
 )
 
 func main() {
-	// main.eng file ko read karein
+
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
 		fmt.Println("Error reading main.eng file:", err)
