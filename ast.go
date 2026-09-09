@@ -35,5 +35,8 @@ func (v *VarDeclarationNode) statementNode()       {}
 func (v *VarDeclarationNode) TokenLiteral() string { return v.Token.Literal }
 
 type LoopBlockNode struct {
-	Token Token
+	Token           Token
+	CounterKey      string
+	RangeConstraint Expression
+	Body            []Statement
 }
