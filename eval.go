@@ -12,3 +12,5 @@ func Eval(node Node, env *Environment) Object {
 	}
 	return nil
 }
+
+func evalProgram(program *Program, emv *Environment) Object {}
