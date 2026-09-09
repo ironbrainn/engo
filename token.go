@@ -7,4 +7,6 @@ const (
 	EOF     TokenType = "EOF"
 
 	DELIMITER TokenType = "DELIMITER"
+
+	CREATE_VAR TokenType = "CREATE_VAR"
 )
