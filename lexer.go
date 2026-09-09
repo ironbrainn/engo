@@ -60,7 +60,6 @@ func (l *Lexer) readPhraseOrIdent() Token {
 	rawText := strings.TrimSpace(strings.ToLower(l.input[startPos:l.pos]))
 	words := strings.Fields(rawText)
 
-	// Noise Filtering Engine
 	var cleanWords []string
 	for _, word := range words {
 		if !noiseWords[word] {
