@@ -18,6 +18,8 @@ func main() {
 	fmt.Printf("Raw Code:\n%s\n", input)
 
 	lexer := NewLexer(input)
+	parser := NewParser(lexer)
+	program := parser.ParseProgram()
 
 	for {
 		tok := lexer.NextToken()
