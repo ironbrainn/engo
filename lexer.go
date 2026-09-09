@@ -28,7 +28,6 @@ func NewLexer(input string) *Lexer {
 	return &Lexer{input: input, pos: 0}
 }
 
-// NextToken scans the input, filters noise, and builds structural tokens
 func (l *Lexer) NextToken() Token {
 	l.skipWhitespace()
 
