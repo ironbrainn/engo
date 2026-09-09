@@ -15,3 +15,8 @@ const (
 	IDENT  TokenType = "IDENT"
 	NUMBER TokenType = "NUMBER"
 )
+
+type Token struct {
+	Type    TokenType
+	Literal string
+}
