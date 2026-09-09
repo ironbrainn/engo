@@ -29,5 +29,10 @@ func main() {
 	}
 
 	fmt.Println("\n Generated AST Nodes:")
-	for _, stmt := range program.Statements {}
+	for _, stmt := range program.Statements {
+		switch node := stmt.(type) {
+		case *VarDeclarationNode:fmt.Printf(" -> VarDeclaration: Token='%s', Name='%s'\n", node.TokenLiteral(), node.Name)
+		
+		}
+	}
 }
