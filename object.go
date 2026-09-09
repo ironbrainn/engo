@@ -20,3 +20,7 @@ type Integer struct {
 
 func (i *Integer) Type() ObjectType { return NUMBER_OBJ }
 func (i *Integer) Inspect() string  { return fmt.Sprintf("%d", i.Value) }
+
+type Null struct{}
+
+func (n *Null) Type() ObjectType { return NULL_OBJ }
