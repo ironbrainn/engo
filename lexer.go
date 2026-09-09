@@ -46,7 +46,6 @@ func (l *Lexer) NextToken() Token {
 		return l.readPhraseOrIdent()
 	}
 
-	// Fallback for illegal characters
 	l.pos++
 	return Token{Type: ILLEGAL, Literal: string(ch)}
 }
