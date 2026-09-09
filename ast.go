@@ -24,3 +24,5 @@ type VarDeclarationNode struct {
 	Token Token
 	Name  string
 }
+
+func (v *VarDeclarationNode) statementNode() {}
