@@ -21,4 +21,10 @@ func main() {
 	parser := NewParser(lexer)
 	program := parser.ParseProgram()
 
+	if len(parser.Errors) > 0 {
+		fmt.Println("\n parser Errors Caught (Panic Mode Recovered):")
+		for _, msg := range.parser.Errors {
+			fmt.
+		}
+	}
 }
