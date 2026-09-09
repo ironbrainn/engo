@@ -1,0 +1,11 @@
+Task calculate Delivery
+Set total to 1200
+Set fee to 200
+
+If total > 1000
+    Set discount to 50
+    Show discount
+End
+
+Show fee
+Show discount
