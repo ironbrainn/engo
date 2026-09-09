@@ -42,13 +42,21 @@ func (p *Parser) ParseProgram() *Program {
 func (p *Parser) parseStatement() Statement {
 	switch p.curToken.Type {
 	case CREATE_VAR:
-		return p.parseVarDeclaration()
+		stmt := p.parseVarDeclaration()
+		if stmt == nil {
+			return nil // Explicitly return nil interface to prevent crash
+		}
+		return stmt
 	case LOOP_START:
-		return p.parseLoopBlock()
+		stmt := p.parseLoopBlock()
+		if stmt == nil {
+			return nil
+		}
+		return stmt
 	case DELIMITER:
-		return nil
+		return nil // Ignore empty lines/periods
 	default:
-
+		// Panic Mode Error Recovery Trigger
 		p.Errors = append(p.Errors, fmt.Sprintf("invalid English context at '%s'", p.curToken.Literal))
 		p.panicModeRecovery()
 		return nil
