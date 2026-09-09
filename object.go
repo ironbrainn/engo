@@ -6,7 +6,7 @@ type ObjectType string
 
 const (
 	NUMBER_OBJ ObjectType = "NUMBER"
-	NULL_OBJ  ObjectType = "NULL"
+	NULL_OBJ   ObjectType = "NULL"
 )
 
 type Object interface {
@@ -19,4 +19,4 @@ type Integer struct {
 }
 
 func (i *Integer) Type() ObjectType { return NUMBER_OBJ }
-fun
+func (i *Integer) Inspect() string  { return fmt.Sprintf("%d", i.Value) }
