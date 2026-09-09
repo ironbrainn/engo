@@ -5,7 +5,6 @@ import (
 	"unicode"
 )
 
-// Noise Word Dictionary Loop
 var noiseWords = map[string]bool{
 	"a": true, "an": true, "the": true, "please": true,
 	"value": true, "called": true, "named": true, "should": true,
