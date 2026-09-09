@@ -9,4 +9,6 @@ const (
 	NULL_OBJ  ObjectType = "NULL"
 )
 
-type
+type Object interface {
+	Type() ObjectType
+	Inspect() string
