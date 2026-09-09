@@ -1,3 +1,5 @@
 package main
 
-type Node interface 
+type Node interface {
+	TokenLiteral() string
+}
