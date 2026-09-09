@@ -28,7 +28,12 @@ func (p *Program) TokenLiteral() string {
 type VarDeclarationNode struct {
 	Token Token
 	Name  string
+	Value Expression
 }
 
 func (v *VarDeclarationNode) statementNode()       {}
 func (v *VarDeclarationNode) TokenLiteral() string { return v.Token.Literal }
+
+type LoopBlockNode struct {
+	Token Token
+}
