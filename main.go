@@ -24,7 +24,7 @@ func main() {
 	if len(parser.Errors) > 0 {
 		fmt.Println("\n parser Errors Caught (Panic Mode Recovered):")
 		for _, msg := range.parser.Errors {
-			fmt.
+			fmt.Printf(" - %s\n", msg)
 		}
 	}
 }
