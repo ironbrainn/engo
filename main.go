@@ -21,11 +21,4 @@ func main() {
 	parser := NewParser(lexer)
 	program := parser.ParseProgram()
 
-	for {
-		tok := lexer.NextToken()
-		fmt.Printf("{Type: %-15s Literal: '%s'}\n", tok.Type, tok.Literal)
-		if tok.Type == EOF {
-			break
-		}
-	}
 }
