@@ -2,4 +2,11 @@ package main
 
 type Environment struct {
 	store map[string]Object
+	outer *Environment
+}
+
+func NewEnvironment() *Environment  {
+	return &Environment{
+		store:
+	}
 }
