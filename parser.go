@@ -69,7 +69,6 @@ func (p *Parser) parseVarDeclaration() *VarDeclarationNode {
 		return nil
 	}
 
-	// Fast-forward to the end of the expression for Phase 2 basic tree building
 	for p.curToken.Type != DELIMITER && p.curToken.Type != EOF {
 		p.nextToken()
 	}
@@ -79,12 +78,10 @@ func (p *Parser) parseVarDeclaration() *VarDeclarationNode {
 func (p *Parser) parseLoopBlock() *LoopBlockNode {
 	stmt := &LoopBlockNode{Token: p.curToken}
 
-	// Skip to delimiter to represent panic mode recovery for unimplemented logic
 	p.panicModeRecovery()
 	return stmt
 }
 
-// Panic Mode Error Recovery: Prevents crashes by jumping to next '.' or '\n'
 func (p *Parser) panicModeRecovery() {
 	for p.curToken.Type != DELIMITER && p.curToken.Type != EOF {
 		p.nextToken()
