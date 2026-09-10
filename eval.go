@@ -17,6 +17,8 @@ func evalProgram(program *Program, emv *Environment) Object {
 	var result Object
 	for _, statement := range program.Statements {
 		if statement != nil {
+			result = Eval(statement, env)
 		}
 	}
+	return result
 }
