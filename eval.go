@@ -15,5 +15,6 @@ func Eval(node Node, env *Environment) Object {
 
 func evalProgram(program *Program, emv *Environment) Object {
 	var result Object
-	for
+	for _, statement := range program.Statements {
+	}
 }
