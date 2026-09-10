@@ -13,7 +13,7 @@ func Eval(node Node, env *Environment) Object {
 	return nil
 }
 
-func evalProgram(program *Program, emv *Environment) Object {
+func evalProgram(program *Program, env *Environment) Object {
 	var result Object
 	for _, statement := range program.Statements {
 		if statement != nil {
