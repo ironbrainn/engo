@@ -6,7 +6,6 @@ import (
 )
 
 func main() {
-
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
 		fmt.Println("Error reading main.eng file:", err)
@@ -14,7 +13,7 @@ func main() {
 	}
 
 	input := string(fileBytes)
-	fmt.Println("--- Phase 2: AST & Panic Mode Recovery Test ---")
+	fmt.Println("--- Phase 3: Tree-Walking Interpreter Runtime Test ---")
 	fmt.Printf("Raw Code:\n%s\n", input)
 
 	lexer := NewLexer(input)
@@ -22,21 +21,21 @@ func main() {
 	program := parser.ParseProgram()
 
 	if len(parser.Errors) > 0 {
-		fmt.Println("\n parser Errors Caught (Panic Mode Recovered):")
+		fmt.Println("\nParser Errors Encountered:")
 		for _, msg := range parser.Errors {
 			fmt.Printf(" - %s\n", msg)
 		}
 	}
 
-	fmt.Println("\n Generated AST Nodes:")
-	for _, stmt := range program.Statements {
-		switch node := stmt.(type) {
-		case *VarDeclarationNode:
-			fmt.Printf(" -> VarDeclaration: Token='%s', Name='%s'\n", node.TokenLiteral(), node.Name)
-		case *LoopBlockNode:
-			fmt.Printf(" -> LoopBlock: Token='%s'\n", node.TokenLiteral())
-		default:
-			fmt.Printf(" -> Unknown Node: %T\n", stmt)
-		}
+	// Initialize Environment Memory & Execute Evaluator
+	env := NewEnvironment()
+	Eval(program, env)
+
+	// Inspect Evaluated Variables in Memory
+	fmt.Println("\nMemory State (Environment):")
+	if val, ok := env.Get("score"); ok {
+		fmt.Printf(" -> score = %s (Type: %s)\n", val.Inspect(), val.Type())
+	} else {
+		fmt.Println(" -> Variable 'score' not found in memory.")
 	}
 }
