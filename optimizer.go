@@ -13,5 +13,10 @@ func (o *Optimizer) Optimize(program *Program) *Program {
 		if stmt == nil {
 			continue
 		}
+
+		optStmt := o.optimizeStatement(stmt)
+		if optStmt != nil {
+			optimizedStmts = append(optimizedStmts, optStmt)
+		}
 	}
 }
