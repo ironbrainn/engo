@@ -43,7 +43,7 @@ func (o *Optimizer) foldExpression(expr Expression) Expression {
 	return expr
 }
 
-func (o *Optimizer) optimizeLoop(node *LoopBlackNode) Statement {
+func (o *Optimizer) optimizeLoop(node *LoopBlockNode) Statement {
 	var validBody []Statement
 	for _, bodyStmt := range node.Body {
 		if bodyStmt != nil {
