@@ -38,3 +38,7 @@ func (o *Optimizer) optimizeStatement(stmt Statement) Statement {
 		return stmt
 	}
 }
+
+func (o *Optimizer) foldExpression(expr Expression) Expression {
+	return expr
+}
