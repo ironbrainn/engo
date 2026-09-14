@@ -23,3 +23,18 @@ func (o *Optimizer) Optimize(program *Program) *Program {
 	program.Statements = optimizedStmts
 	return program
 }
+
+func (o *Optimizer) optimizeStatement(stmt Statement) Statement {
+	switch node := stmt.(type) {
+	case *VarDeclarationNode:
+		if node.Value != nil {
+			node.Value = o.foldExpression(node.Value)
+		}
+		return node
+	case *LoopBlockNode:
+		return o.optimizeLoop(node)
+
+	default:
+		return stmt
+	}
+}
