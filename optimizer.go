@@ -19,4 +19,7 @@ func (o *Optimizer) Optimize(program *Program) *Program {
 			optimizedStmts = append(optimizedStmts, optStmt)
 		}
 	}
+
+	program.Statements = optimizedStmts
+	return program
 }
