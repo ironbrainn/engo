@@ -8,4 +8,10 @@ func NewOptimizer() *Optimizer {
 
 func (o *Optimizer) Optimize(program *Program) *Program {
 	optimizedStmts := []Statement{}
+
+	for _, stmt := range program.Statements {
+		if stmt == nil {
+			continue
+		}
+	}
 }
