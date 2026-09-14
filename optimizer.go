@@ -42,3 +42,14 @@ func (o *Optimizer) optimizeStatement(stmt Statement) Statement {
 func (o *Optimizer) foldExpression(expr Expression) Expression {
 	return expr
 }
+
+func (o *Optimizer) optimizeLoop(node *LoopBlackNode) Statement {
+	var validBody []Statement
+	for _, bodyStmt := range node.Body {
+		if bodyStmt != nil {
+			validBody = append(validBody, bodyStmt)
+		}
+	}
+	node.Body = validBody
+	return node
+}
