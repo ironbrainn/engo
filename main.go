@@ -27,15 +27,14 @@ func main() {
 		}
 	}
 
-	// Initialize Environment Memory & Execute Evaluator
-	env := NewEnvironment()
-	Eval(program, env)
+	optimizer := NewOptimizer()
+	optimizedProgram := optimizer.Optimize(program)
 
-	// Inspect Evaluated Variables in Memory
-	fmt.Println("\nMemory State (Environment):")
+	env := NewEnvironment()
+	Eval(optimizedProgram, env)
+
+	fmt.Println("\nOptimized Memory State:")
 	if val, ok := env.Get("score"); ok {
 		fmt.Printf(" -> score = %s (Type: %s)\n", val.Inspect(), val.Type())
-	} else {
-		fmt.Println(" -> Variable 'score' not found in memory.")
 	}
 }
