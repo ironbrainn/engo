@@ -21,7 +21,7 @@ func main() {
 	program := parser.ParseProgram()
 
 	if len(parser.Errors) > 0 {
-		fmt.Println("\nParser Errors Encountered:")
+		fmt.Println("\nParser Errors (Panic Mode Recovered):")
 		for _, msg := range parser.Errors {
 			fmt.Printf(" - %s\n", msg)
 		}
