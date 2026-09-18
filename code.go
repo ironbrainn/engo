@@ -10,3 +10,5 @@ const (
 	OpJumpIfFalse
 	OpCall
 )
+
+type Instruction []byte
