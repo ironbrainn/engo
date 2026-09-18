@@ -9,3 +9,8 @@ type Symbol struct {
 	Scope SymbolScope
 	Index int
 }
+
+type SymbolTable struct {
+	store          map[string]Symbol
+	numDefinitions int
+}
