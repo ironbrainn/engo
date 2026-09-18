@@ -14,3 +14,9 @@ type SymbolTable struct {
 	store          map[string]Symbol
 	numDefinitions int
 }
+
+func NewSymbolTable() *SymbolTable {
+	return &SymbolTable{
+		store: make(map[string]Symbol),
+	}
+}
