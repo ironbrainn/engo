@@ -20,3 +20,10 @@ func NewSymbolTable() *SymbolTable {
 		store: make(map[string]Symbol),
 	}
 }
+
+func (s *SymbolTable) Define(name string) Symbol {
+	symbol := Symbol{Name: name, Scope: GlobalScope, Index: s.numDefinitions}
+	s.store[name] = symbol
+	s.numDefinitions++
+	return symbol
+}
