@@ -4,3 +4,5 @@ type Bytecode struct {
 	Instructions Instruction
 	Constants    []Object
 }
+
+type Compiler struct{}
