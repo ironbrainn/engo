@@ -5,4 +5,8 @@ type Bytecode struct {
 	Constants    []Object
 }
 
-type Compiler struct{}
+type Compiler struct {
+	instructions Instruction
+	constants    []Object
+	SymbolTable  *SymbolTable
+}
