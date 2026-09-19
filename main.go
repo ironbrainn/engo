@@ -13,7 +13,7 @@ func main() {
 	}
 
 	input := string(fileBytes)
-	fmt.Println("--- Phase 4: AST Optimization Pipeline Test ---")
+	fmt.Println("--- Phase 5: Virtual Machine & Bytecode Engine Test ---")
 	fmt.Printf("Raw Code:\n%s\n", input)
 
 	lexer := NewLexer(input)
