@@ -39,7 +39,7 @@ func main() {
 		return
 	}
 
-	fmt.Println("\n⚡ Virtual Machine Memory Registers:")
+	fmt.Println("\n Virtual Machine Memory Registers:")
 	val := vm.InspectGlobal(0)
 	if val != nil {
 		fmt.Printf(" -> Register [0] (score) = %s (Type: %s)\n", val.Inspect(), val.Type())
