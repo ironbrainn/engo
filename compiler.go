@@ -8,5 +8,34 @@ type Bytecode struct {
 type Compiler struct {
 	instructions Instruction
 	constants    []Object
-	SymbolTable  *SymbolTable
+	symbolTable  *SymbolTable
+}
+
+func NewCompiler() *Compiler {
+	return &Compiler{
+		instructions: Instruction{},
+		constants:    []Object{},
+		symbolTable:  NewSymbolTable(),
+	}
+}
+
+func (c *Compiler) Compile(node Node) error {
+	switch node := node.(type) {
+	case *Program:
+		for _, stmt := range node.Statements {
+			if stmt != nil {
+				err := c.Compile(stmt)
+				if err != nil {
+					return err
+				}
+			}
+		}
+
+	case *VarDeclarationNode:
+		symbol := c.symbolTable.Define(node.Name)
+		constIndex := c.addConstant(&Integer{Value: 0})
+		c.emit(OpConstant, constIndex)
+		c.emit(OpSetVar, symbol.Index)
+	}
+	return nil
 }
