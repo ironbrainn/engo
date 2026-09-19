@@ -6,7 +6,7 @@ type VM struct {
 	constants    []Object
 	instructions Instruction
 	stack        []Object
-	sp           int // Stack Pointer
+	sp           int
 	globals      []Object
 }
 
