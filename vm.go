@@ -9,3 +9,13 @@ type VM struct {
 	sp           int
 	globals      []Object
 }
+
+func NewVM(bytecode *Bytecode) *VM {
+	return &VM{
+		instructions: bytecode.Instructions,
+		constants:    bytecode.Constants,
+		stack:        make([]Object, StackSize),
+		sp:           0,
+		globals:      make([]Object, 65536),
+	}
+}
