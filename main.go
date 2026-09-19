@@ -20,21 +20,28 @@ func main() {
 	parser := NewParser(lexer)
 	program := parser.ParseProgram()
 
-	if len(parser.Errors) > 0 {
-		fmt.Println("\nParser Errors (Panic Mode Recovered):")
-		for _, msg := range parser.Errors {
-			fmt.Printf(" - %s\n", msg)
-		}
-	}
-
 	optimizer := NewOptimizer()
 	optimizedProgram := optimizer.Optimize(program)
 
-	env := NewEnvironment()
-	Eval(optimizedProgram, env)
+	compiler := NewCompiler()
+	err = compiler.Compile(optimizedProgram)
+	if err != nil {
+		fmt.Printf("Compiler Error: %s\n", err)
+		return
+	}
 
-	fmt.Println("\nOptimized Memory State:")
-	if val, ok := env.Get("score"); ok {
-		fmt.Printf(" -> score = %s (Type: %s)\n", val.Inspect(), val.Type())
+	bytecode := compiler.Bytecode()
+
+	vm := NewVM(bytecode)
+	err = vm.Run()
+	if err != nil {
+		fmt.Printf("VM Execution Error: %s\n", err)
+		return
+	}
+
+	fmt.Println("\n⚡ Virtual Machine Memory Registers:")
+	val := vm.InspectGlobal(0)
+	if val != nil {
+		fmt.Printf(" -> Register [0] (score) = %s (Type: %s)\n", val.Inspect(), val.Type())
 	}
 }
