@@ -44,3 +44,17 @@ func (c *Compiler) addConstant(obj Object) int {
 	c.constants = append(c.constants, obj)
 	return len(c.constants) - 1
 }
+
+func (c *Compiler) emit(op Opcode, operands ...int) int {
+	ins := append([]byte{byte(op)}, byte(operands[0]))
+	pos := len(c.instructions)
+	c.instructions = append(c.instructions, ins...)
+	return pos
+}
+
+func (c *Compiler) Bytecode() *Bytecode {
+	return &Bytecode{
+		Instructions: c.instructions,
+		Constants:    c.constants,
+	}
+}
