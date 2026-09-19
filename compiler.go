@@ -39,3 +39,8 @@ func (c *Compiler) Compile(node Node) error {
 	}
 	return nil
 }
+
+func (c *Compiler) addConstant(obj Object) int {
+	c.constants = append(c.constants, obj)
+	return len(c.constants) - 1
+}
