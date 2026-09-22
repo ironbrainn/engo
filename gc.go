@@ -9,3 +9,7 @@ func NewGC() *GC {
 		allocated: []Object{},
 	}
 }
+
+func (gc *GC) Track(obj Object) {
+	gc.allocated = append(gc.allocated, obj)
+}
