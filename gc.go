@@ -28,5 +28,17 @@ func (gc *GC) MarkAndSweep(stack []Object, sp int, globals []Object) int {
 		}
 	}
 
-	var
+	var survivors []Object
+	sweptCount := 0
+
+	for _, obj := range gc.allocated {
+		if marked[obj] {
+			survivors = append(survivors, obj)
+		} else {
+			sweptCount++
+		}
+	}
+
+	gc.allocated = survivors
+	return sweptCount
 }
