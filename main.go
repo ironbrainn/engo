@@ -42,4 +42,8 @@ func main() {
 	if val != nil {
 		fmt.Printf("-> Register [0] (score) = %s (Type: %s)\n", val.Inspect(), val.Type())
 	}
+
+	sweptObjects := vm.RunGC()
+	fmt.Printf("\n Garbage Collector Execution:\n")
+	fmt.Printf(" -> Swept %d unreachable objects(s) from memory heap.\n", sweptObjects)
 }
