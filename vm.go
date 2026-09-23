@@ -6,17 +6,16 @@ const MaxFrames = 1024
 type VM struct {
 	constants []Object
 	stack     []Object
-	sp        int // Stack Pointer
+	sp        int
 	globals   []Object
 
 	frames      []*Frame
 	framesIndex int
 
-	gc *GC // Integrated Garbage Collector
+	gc *GC
 }
 
 func NewVM(bytecode *Bytecode) *VM {
-	// The main global scope is pushed as the first Activation Frame
 	mainFrame := NewFrame(bytecode.Instructions, 0)
 	frames := make([]*Frame, MaxFrames)
 	frames[0] = mainFrame
@@ -47,15 +46,15 @@ func (vm *VM) Run() error {
 		switch op {
 		case OpConstant:
 			constIndex := int(frame.instructions[ip+1])
-			frame.ip++ // Advance past the operand
+			frame.ip++
 
 			obj := vm.constants[constIndex]
-			vm.gc.Track(obj) // GC heap tracking
+			vm.gc.Track(obj)
 			vm.push(obj)
 
 		case OpSetVar:
 			symbolIndex := int(frame.instructions[ip+1])
-			frame.ip++ // Advance past the operand
+			frame.ip++
 
 			vm.globals[symbolIndex] = vm.pop()
 		}
@@ -78,7 +77,6 @@ func (vm *VM) InspectGlobal(index int) Object {
 	return vm.globals[index]
 }
 
-// RunGC triggers the Mark-and-Sweep memory cleanup manually
 func (vm *VM) RunGC() int {
 	return vm.gc.MarkAndSweep(vm.stack, vm.sp, vm.globals)
 }
