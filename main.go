@@ -36,4 +36,10 @@ func main() {
 		fmt.Printf("VM Execution Error: %s\n", err)
 		return
 	}
+
+	fmt.Println("\n Virtual Machine Register Satate:")
+	val := vm.InspectGlobal(0)
+	if val !=nil {
+		fmt.Printf("-> Global[0]: %v\n", val)
+	}
 }
