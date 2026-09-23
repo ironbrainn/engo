@@ -13,7 +13,7 @@ func main() {
 	}
 
 	input := string(fileBytes)
-	fmt.Println("--- Phase 5: Virtual Machine & Bytecode Engine Test ---")
+	fmt.Println("--- Phase 6: Advanced VM Internals & Call Stack Memory ---")
 	fmt.Printf("Raw Code:\n%s\n", input)
 
 	lexer := NewLexer(input)
@@ -30,18 +30,10 @@ func main() {
 		return
 	}
 
-	bytecode := compiler.Bytecode()
-
-	vm := NewVM(bytecode)
+	vm := NewVM(compiler.Bytecode())
 	err = vm.Run()
 	if err != nil {
 		fmt.Printf("VM Execution Error: %s\n", err)
 		return
-	}
-
-	fmt.Println("\n Virtual Machine Memory Registers:")
-	val := vm.InspectGlobal(0)
-	if val != nil {
-		fmt.Printf(" -> Register [0] (score) = %s (Type: %s)\n", val.Inspect(), val.Type())
 	}
 }
