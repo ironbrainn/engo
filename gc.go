@@ -13,3 +13,13 @@ func NewGC() *GC {
 func (gc *GC) Track(obj Object) {
 	gc.allocated = append(gc.allocated, obj)
 }
+
+func (gc *GC) MarkAndSweep(stack []Object, sp int, globals []Object) int {
+	marked := make(map[Object]bool)
+
+	for i := 0; i < sp; i++ {
+		if stack[i] != nil {
+			marked[stack[i]] = true
+		}
+	}
+}
