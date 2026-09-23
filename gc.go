@@ -22,4 +22,11 @@ func (gc *GC) MarkAndSweep(stack []Object, sp int, globals []Object) int {
 			marked[stack[i]] = true
 		}
 	}
+	for _, global := range globals {
+		if global != nil {
+			marked[global] = true
+		}
+	}
+
+	var
 }
