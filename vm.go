@@ -1,6 +1,7 @@
 package main
 
 const StackSize = 2048
+const MaxFrames = 1024
 
 type VM struct {
 	constants    []Object
