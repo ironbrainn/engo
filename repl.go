@@ -33,5 +33,25 @@ func StartREPL() {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
+
+		lexer := NewLexer(line)
+		parser := NewParser(lexer)
+		program := parser.ParseProgram()
+
+		if len(parser.Errors) > 0 {
+			for _, msg := range parser.Errors {
+				fmt.Printf("Syntax Error: %s\n", msg)
+			}
+			continue
+		}
+
+		optimizer := NewOptimizer()
+		optimizedProgram := optimizer.Optimize(program)
+
+		err := compiler.Compile(optimizedProgram)
+		if err != nil {
+			fmt.Printf("Compiler Error: %s\n", err)
+			continue
+		}
 	}
 }
