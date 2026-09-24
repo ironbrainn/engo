@@ -16,7 +16,7 @@ func StartREPL() {
 	globals := make([]Object, 65536)
 
 	fmt.Println("--- Engo Interactive REPL Console ---")
-	fmt.Println("Type your Engo commands. Type 'exit' to quit.")
+	fmt.Println("Type your Engo commands or type 'exit' to quit.")
 
 	for {
 		fmt.Print(PROMPT)
