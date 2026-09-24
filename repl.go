@@ -53,5 +53,14 @@ func StartREPL() {
 			fmt.Printf("Compiler Error: %s\n", err)
 			continue
 		}
+
+		vm := NewVM(compiler.Bytecode())
+		vm.globals = globals
+
+		err = vm.Run()
+		if err != nil {
+			fmt.Printf("VM Execution Error: %s\n", err)
+			continue
+		}
 	}
 }
