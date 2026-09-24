@@ -22,6 +22,9 @@ func StartREPL() {
 		fmt.Print(PROMPT)
 		scanned := scanner.Scan()
 		if !scanned {
+			if err := scanner.Err(); err != nil {
+				fmt.Printf("Scanner Error: %s\n", err)
+			}
 			return
 		}
 
@@ -69,5 +72,9 @@ func StartREPL() {
 		} else {
 			fmt.Println("OK")
 		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		fmt.Printf("Scanner Error: %s\n", err)
 	}
 }
