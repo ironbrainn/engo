@@ -62,5 +62,12 @@ func StartREPL() {
 			fmt.Printf("VM Execution Error: %s\n", err)
 			continue
 		}
+
+		val := vm.InspectGlobal(0)
+		if val != nil {
+			fmt.Printf(" OK -> Register [0] = %s\n", val.Inspect())
+		} else {
+			fmt.Println("OK")
+		}
 	}
 }
