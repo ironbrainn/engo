@@ -73,8 +73,4 @@ func StartREPL() {
 			fmt.Println("OK")
 		}
 	}
-
-	if err := scanner.Err(); err != nil {
-		fmt.Printf("Scanner Error: %s\n", err)
-	}
 }
