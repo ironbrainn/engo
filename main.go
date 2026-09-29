@@ -6,13 +6,11 @@ import (
 )
 
 func main() {
-	// Agar command mein "repl" pass kiya gaya hai, toh REPL mode start karein
 	if len(os.Args) > 1 && os.Args[1] == "repl" {
 		StartREPL()
 		return
 	}
 
-	// Default behavior: File execution
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
 		fmt.Println("Error reading main.eng file:", err)
