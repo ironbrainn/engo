@@ -6,6 +6,13 @@ import (
 )
 
 func main() {
+	// Agar command mein "repl" pass kiya gaya hai, toh REPL mode start karein
+	if len(os.Args) > 1 && os.Args[1] == "repl" {
+		StartREPL()
+		return
+	}
+
+	// Default behavior: File execution
 	fileBytes, err := os.ReadFile("main.eng")
 	if err != nil {
 		fmt.Println("Error reading main.eng file:", err)
@@ -13,37 +20,22 @@ func main() {
 	}
 
 	input := string(fileBytes)
-	fmt.Println("--- Phase 6: Advanced VM Internals & Call Stack Memory ---")
-	fmt.Printf("Raw Code:\n%s\n", input)
+	fmt.Println("Executing File: main.eng")
 
 	lexer := NewLexer(input)
 	parser := NewParser(lexer)
 	program := parser.ParseProgram()
-
 	optimizer := NewOptimizer()
 	optimizedProgram := optimizer.Optimize(program)
 
 	compiler := NewCompiler()
-	err = compiler.Compile(optimizedProgram)
-	if err != nil {
-		fmt.Printf("Compiler Error: %s\n", err)
-		return
-	}
+	compiler.Compile(optimizedProgram)
 
 	vm := NewVM(compiler.Bytecode())
-	err = vm.Run()
-	if err != nil {
-		fmt.Printf("VM Execution Error: %s\n", err)
-		return
-	}
+	vm.Run()
 
-	fmt.Println("\n Virtual Machine Register Satate:")
 	val := vm.InspectGlobal(0)
 	if val != nil {
-		fmt.Printf("-> Register [0] (score) = %s (Type: %s)\n", val.Inspect(), val.Type())
+		fmt.Printf("Result -> Register [0] = %s\n", val.Inspect())
 	}
-
-	sweptObjects := vm.RunGC()
-	fmt.Printf("\n Garbage Collector Execution:\n")
-	fmt.Printf(" -> Swept %d unreachable objects from memory heap.\n", sweptObjects)
 }
