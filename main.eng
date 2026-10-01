@@ -1,3 +1,2 @@
 create variable named score.
-this is invalid english code that will trigger panic mode.
-repeat until score is 10.
+make dynamic field ammo.
