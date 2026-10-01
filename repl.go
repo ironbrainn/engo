@@ -66,11 +66,12 @@ func StartREPL() {
 			continue
 		}
 
-		val := vm.InspectGlobal(0)
-		if val != nil {
-			fmt.Printf(" OK -> Register [0] = %s\n", val.Inspect())
+		lastIndex := compiler.symbolTable.numDefinitions - 1
+		if lastIndex >= 0 {
+			val := vm.InspectGlobal(lastIndex)
+			fmt.Printf(" OK -> Register [%d] = %s\n", lastIndex, val.Inspect())
 		} else {
-			fmt.Println("OK")
+			fmt.Println(" OK")
 		}
 	}
 }

@@ -7,7 +7,7 @@ import (
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "repl" {
-		StartInteractiveREPL()
+		StartREPL()
 		return
 	}
 
@@ -32,13 +32,8 @@ func main() {
 	vm := NewVM(compiler.Bytecode())
 	vm.Run()
 
-	lastIndex := compiler.symbolTable.numDefinitions - 1
-	if lastIndex >= 0 {
-		val := vm.InspectGlobal(lastIndex)
-		fmt.Printf("Result -> Register [%d] = %s\n", lastIndex, val.Inspect())
+	val := vm.InspectGlobal(0)
+	if val != nil {
+		fmt.Printf("Result -> Register [0] = %s\n", val.Inspect())
 	}
-}
-
-func StartInteractiveREPL() {
-	fmt.Println("REPL mode is not implemented yet.")
 }
