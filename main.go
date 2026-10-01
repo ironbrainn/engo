@@ -32,8 +32,11 @@ func main() {
 	vm := NewVM(compiler.Bytecode())
 	vm.Run()
 
-	val := vm.InspectGlobal(0)
-	if val != nil {
-		fmt.Printf("Result -> Register [0] = %s\n", val.Inspect())
+	lastIndex := compiler.symbolTable.numDefinitions - 1
+	if lastIndex >= 0 {
+		val := vm.InspectGlobal(lastIndex)
+		fmt.Printf("OK -> Register [%d] = %s\n", lastIndex, val.Inspect())
+	} else {
+		fmt.Println("OK")
 	}
 }
