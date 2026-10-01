@@ -1,78 +1,44 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
-	"strings"
 )
 
-const REPL_PROMPT = "engo> "
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "repl" {
+		StartInteractiveREPL()
+		return
+	}
 
-func StartInteractiveREPL() {
-	scanner := bufio.NewScanner(os.Stdin)
+	fileBytes, err := os.ReadFile("main.eng")
+	if err != nil {
+		fmt.Println("Error reading main.eng file:", err)
+		return
+	}
+
+	input := string(fileBytes)
+	fmt.Println("Executing File: main.eng")
+
+	lexer := NewLexer(input)
+	parser := NewParser(lexer)
+	program := parser.ParseProgram()
+	optimizer := NewOptimizer()
+	optimizedProgram := optimizer.Optimize(program)
 
 	compiler := NewCompiler()
-	globals := make([]Object, 65536)
+	compiler.Compile(optimizedProgram)
 
-	fmt.Println("--- Engo Interactive REPL Console ---")
-	fmt.Println("Type your English commands. Type 'exit' to quit.")
+	vm := NewVM(compiler.Bytecode())
+	vm.Run()
 
-	for {
-		fmt.Print(REPL_PROMPT)
-		scanned := scanner.Scan()
-		if !scanned {
-			return
-		}
-
-		line := scanner.Text()
-		if strings.TrimSpace(line) == "exit" {
-			fmt.Println("Goodbye!")
-			break
-		}
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-
-		lexer := NewLexer(line)
-		parser := NewParser(lexer)
-		program := parser.ParseProgram()
-
-		if len(parser.Errors) > 0 {
-			for _, msg := range parser.Errors {
-				fmt.Printf("Syntax Error: %s\n", msg)
-			}
-			continue
-		}
-
-		optimizer := NewOptimizer()
-		optimizedProgram := optimizer.Optimize(program)
-
-		err := compiler.Compile(optimizedProgram)
-		if err != nil {
-			fmt.Printf("Compiler Error: %s\n", err)
-			continue
-		}
-
-		vm := NewVM(compiler.Bytecode())
-		vm.globals = globals
-
-		err = vm.Run()
-		if err != nil {
-			fmt.Printf("VM Execution Error: %s\n", err)
-			continue
-		}
-
-		lastIndex := compiler.symbolTable.numDefinitions - 1
-		if lastIndex >= 0 {
-			val := vm.InspectGlobal(lastIndex)
-			fmt.Printf("OK -> Register [%d] = %s\n", lastIndex, val.Inspect())
-		} else {
-			fmt.Println("OK")
-		}
+	lastIndex := compiler.symbolTable.numDefinitions - 1
+	if lastIndex >= 0 {
+		val := vm.InspectGlobal(lastIndex)
+		fmt.Printf("Result -> Register [%d] = %s\n", lastIndex, val.Inspect())
 	}
+}
 
-	if err := scanner.Err(); err != nil {
-		fmt.Printf("Scanner Error: %s\n", err)
-	}
+func StartInteractiveREPL() {
+	fmt.Println("REPL mode is not implemented yet.")
 }
