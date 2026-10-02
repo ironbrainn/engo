@@ -125,7 +125,7 @@ func (vm *VM) executeBinaryOperation(op Opcode) error {
 			result = leftVal - rightVal
 		case OpMul:
 			result = leftVal * rightVal
-		case OpZero:
+		case OpDiv:
 			if rightVal == 0 {
 				return fmt.Errorf("runtime exception: math execution division by zero prohibited")
 			}
