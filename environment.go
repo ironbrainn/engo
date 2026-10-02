@@ -32,7 +32,7 @@ func (e *Environment) Get(name string) (Object, bool) {
 	return obj, ok
 }
 
-func (e *Environment) Set(name string) Object {
+func (e *Environment) Set(name string, val Object) Object {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.store[name] = val
