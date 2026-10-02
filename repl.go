@@ -7,12 +7,13 @@ import (
 	"strings"
 )
 
-const PROMPT = "engo>"
+const PROMPT = "engo> "
 
 func StartREPL() {
 	scanner := bufio.NewScanner(os.Stdin)
 
-	compiler := NewCompiler()
+	constants := []Object{}
+	symbolTable := NewSymbolTable()
 	globals := make([]Object, 65536)
 
 	fmt.Println("--- Engo Interactive REPL Console ---")
@@ -23,17 +24,19 @@ func StartREPL() {
 		scanned := scanner.Scan()
 		if !scanned {
 			if err := scanner.Err(); err != nil {
-				fmt.Printf("Scanner Error: %s\n", err)
+				fmt.Printf("Scanner Execution Error: %s\n", err)
 			}
 			return
 		}
 
 		line := scanner.Text()
-		if strings.TrimSpace(line) == "exit" {
+		trimmed := strings.TrimSpace(line)
+
+		if trimmed == "exit" {
 			fmt.Println("Goodbye!")
 			break
 		}
-		if strings.TrimSpace(line) == "" {
+		if trimmed == "" {
 			continue
 		}
 
@@ -51,13 +54,22 @@ func StartREPL() {
 		optimizer := NewOptimizer()
 		optimizedProgram := optimizer.Optimize(program)
 
+		compiler := &Compiler{
+			instructions: Instruction{},
+			constants:    constants,
+			symbolTable:  symbolTable,
+		}
+
 		err := compiler.Compile(optimizedProgram)
 		if err != nil {
-			fmt.Printf("Compiler Error: %s\n", err)
+			fmt.Printf("Compiler Processing Error: %s\n", err)
 			continue
 		}
 
-		vm := NewVM(compiler.Bytecode())
+		bytecode := compiler.Bytecode()
+		constants = bytecode.Constants
+
+		vm := NewVM(bytecode)
 		vm.globals = globals
 
 		err = vm.Run()
@@ -66,10 +78,14 @@ func StartREPL() {
 			continue
 		}
 
-		lastIndex := compiler.symbolTable.numDefinitions - 1
+		lastIndex := symbolTable.numDefinitions - 1
 		if lastIndex >= 0 {
 			val := vm.InspectGlobal(lastIndex)
-			fmt.Printf(" OK -> Register [%d] = %s\n", lastIndex, val.Inspect())
+			if val != nil {
+				fmt.Printf(" OK -> Register [%d] = %s\n", lastIndex, val.Inspect())
+			} else {
+				fmt.Println(" OK")
+			}
 		} else {
 			fmt.Println(" OK")
 		}
