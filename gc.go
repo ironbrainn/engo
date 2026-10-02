@@ -11,6 +11,9 @@ func NewGC() *GC {
 }
 
 func (gc *GC) Track(obj Object) {
+	if obj == nil {
+		return
+	}
 	gc.allocated = append(gc.allocated, obj)
 }
 
@@ -19,12 +22,13 @@ func (gc *GC) MarkAndSweep(stack []Object, sp int, globals []Object) int {
 
 	for i := 0; i < sp; i++ {
 		if stack[i] != nil {
-			marked[stack[i]] = true
+			gc.mark(stack[i], marked)
 		}
 	}
+
 	for _, global := range globals {
 		if global != nil {
-			marked[global] = true
+			gc.mark(global, marked)
 		}
 	}
 
@@ -35,10 +39,22 @@ func (gc *GC) MarkAndSweep(stack []Object, sp int, globals []Object) int {
 		if marked[obj] {
 			survivors = append(survivors, obj)
 		} else {
+			obj = nil
 			sweptCount++
 		}
 	}
 
 	gc.allocated = survivors
 	return sweptCount
+}
+
+func (gc *GC) mark(obj Object, marked map[Object]bool) {
+	if obj == nil || marked[obj] {
+		return
+	}
+	marked[obj] = true
+}
+
+func (gc *GC) HeapSize() int {
+	return len(gc.allocated)
 }
