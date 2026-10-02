@@ -8,6 +8,7 @@ import (
 var noiseWords = map[string]bool{
 	"a": true, "an": true, "the": true, "please": true,
 	"value": true, "called": true, "named": true, "should": true,
+	"it": true, "by": true, "with": true,
 }
 
 var phraseMap = map[string]TokenType{
@@ -17,6 +18,21 @@ var phraseMap = map[string]TokenType{
 	"in case that":       IF_CONDITION,
 	"repeat until":       LOOP_START,
 	"loop through":       LOOP_START,
+	"end check":          END_BLOCK,
+	"stop here":          END_BLOCK,
+	"set to":             ASSIGN,
+	"is now":             ASSIGN,
+	"plus":               PLUS,
+	"added with":         PLUS,
+	"minus":              MINUS,
+	"subtracted by":      MINUS,
+	"times":              MULTIPLY,
+	"multiplied by":      MULTIPLY,
+	"divided by":         DIVIDE,
+	"is equal to":        EQUAL,
+	"equals":             EQUAL,
+	"is greater than":    GREATER_THAN,
+	"is less than":       LESS_THAN,
 }
 
 type Lexer struct {
@@ -36,15 +52,30 @@ func (l *Lexer) NextToken() Token {
 		}
 
 		ch := l.input[l.pos]
-
 		if ch == '.' || ch == '\n' {
 			l.pos++
 			return Token{Type: DELIMITER, Literal: string(ch)}
 		}
 
-		if ch == '>' || ch == '<' || ch == '=' {
+		if ch == '"' {
+			return l.readString()
+		}
+
+		if ch == '+' {
 			l.pos++
-			return Token{Type: IDENT, Literal: string(ch)}
+			return Token{Type: PLUS, Literal: "+"}
+		}
+		if ch == '-' {
+			l.pos++
+			return Token{Type: MINUS, Literal: "-"}
+		}
+		if ch == '*' {
+			l.pos++
+			return Token{Type: MULTIPLY, Literal: "*"}
+		}
+		if ch == '/' {
+			l.pos++
+			return Token{Type: DIVIDE, Literal: "/"}
 		}
 
 		if unicode.IsDigit(rune(ch)) {
@@ -61,9 +92,12 @@ func (l *Lexer) NextToken() Token {
 
 		for phrase, tType := range phraseMap {
 			if strings.HasPrefix(remaining, phrase) {
-				if len(phrase) > len(matchedPhrase) {
-					matchedPhrase = phrase
-					matchedType = tType
+				phraseLen := len(phrase)
+				if phraseLen > len(matchedPhrase) {
+					if l.pos+phraseLen == len(l.input) || !unicode.IsLetter(rune(l.input[l.pos+phraseLen])) {
+						matchedPhrase = phrase
+						matchedType = tType
+					}
 				}
 			}
 		}
@@ -75,7 +109,7 @@ func (l *Lexer) NextToken() Token {
 
 		if unicode.IsLetter(rune(ch)) {
 			start := l.pos
-			for l.pos < len(l.input) && unicode.IsLetter(rune(l.input[l.pos])) {
+			for l.pos < len(l.input) && (unicode.IsLetter(rune(l.input[l.pos])) || unicode.IsDigit(rune(l.input[l.pos]))) {
 				l.pos++
 			}
 			word := l.input[start:l.pos]
@@ -95,4 +129,17 @@ func (l *Lexer) skipWhitespace() {
 	for l.pos < len(l.input) && (l.input[l.pos] == ' ' || l.input[l.pos] == '\t' || l.input[l.pos] == '\r') {
 		l.pos++
 	}
+}
+
+func (l *Lexer) readString() Token {
+	l.pos++
+	start := l.pos
+	for l.pos < len(l.input) && l.input[l.pos] != '"' {
+		l.pos++
+	}
+	literal := l.input[start:l.pos]
+	if l.pos < len(l.input) {
+		l.pos++
+	}
+	return Token{Type: STRING, Literal: literal}
 }
