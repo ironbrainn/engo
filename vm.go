@@ -49,6 +49,10 @@ func (vm *VM) Run() error {
 		frame = vm.currentFrame()
 		ins = frame.instructions
 
+		if frame.ip >= len(ins)-1 {
+			frame.ip = -1
+		}
+
 		for frame.ip < len(ins)-1 {
 			frame.ip++
 			ip = frame.ip
@@ -58,7 +62,6 @@ func (vm *VM) Run() error {
 			case OpConstant:
 				constIndex := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
 				frame.ip += 2
-
 				obj := vm.constants[constIndex]
 				vm.gc.Track(obj)
 				vm.push(obj)
@@ -66,14 +69,11 @@ func (vm *VM) Run() error {
 			case OpSetVar:
 				symbolIndex := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
 				frame.ip += 2
-
-				val := vm.pop()
-				vm.globals[symbolIndex] = val
+				vm.globals[symbolIndex] = vm.pop()
 
 			case OpGetVar:
 				symbolIndex := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
 				frame.ip += 2
-
 				vm.push(vm.globals[symbolIndex])
 
 			case OpAdd, OpSub, OpMul, OpDiv:
@@ -95,7 +95,6 @@ func (vm *VM) Run() error {
 			case OpJumpIfFalse:
 				pos := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
 				frame.ip += 2
-
 				condition := vm.pop()
 				if !vm.isTruthy(condition) {
 					frame.ip = pos - 1
