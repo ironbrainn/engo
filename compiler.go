@@ -46,17 +46,18 @@ func (c *Compiler) Compile(node Node) error {
 
 	case *VarDeclarationNode:
 		symbol := c.symbolTable.Define(node.Name)
+
 		if node.Value != nil {
 			err := c.Compile(node.Value)
 			if err != nil {
 				return err
 			}
-			c.emit(OpSetVar, symbol.Index)
 		} else {
 			constIndex := c.addConstant(&Null{})
 			c.emit(OpConstant, constIndex)
-			c.emit(OpSetVar, symbol.Index)
 		}
+
+		c.emit(OpSetVar, symbol.Index)
 
 	case *InfixExpression:
 		err := c.Compile(node.Left)
@@ -87,60 +88,51 @@ func (c *Compiler) Compile(node Node) error {
 			return fmt.Errorf("unknown operator expression: %s", node.Operator)
 		}
 
-	case *IfConditionNode:
-		err := c.Compile(node.Condition)
-		if err != nil {
-			return err
-		}
-
-		jumpIfFalsePos := c.emit(OpJumpIfFalse, 9999)
-
-		for _, stmt := range node.Consequent {
-			err := c.Compile(stmt)
-			if err != nil {
-				return err
-			}
-		}
-
-		if c.lastInstruction.Opcode == OpConstant {
-			c.emit(OpPop)
-		}
-
-		afterConsequentPos := len(c.instructions)
-		c.changeOperand(jumpIfFalsePos, afterConsequentPos)
-
-	case *LoopBlockNode:
-		startingPos := len(c.instructions)
-
-		err := c.Compile(node.Condition)
-		if err != nil {
-			return err
-		}
-
-		jumpIfFalsePos := c.emit(OpJumpIfFalse, 9999)
-
-		for _, stmt := range node.Body {
-			err := c.Compile(stmt)
-			if err != nil {
-				return err
-			}
-		}
-
-		c.emit(OpJump, startingPos)
-
-		afterBodyPos := len(c.instructions)
-		c.changeOperand(jumpIfFalsePos, afterBodyPos)
-
 	case *Identifier:
 		symbol, ok := c.symbolTable.Resolve(node.Value)
 		if !ok {
-			return fmt.Errorf("undefined identifier: %s", node.Value)
+			return fmt.Errorf("undefined variable identifier: %s", node.Value)
 		}
 		c.emit(OpGetVar, symbol.Index)
 
 	case *IntegerLiteral:
 		integer := &Integer{Value: node.Value}
 		c.emit(OpConstant, c.addConstant(integer))
+
+	case *IfConditionNode:
+		err := c.Compile(node.Condition)
+		if err != nil {
+			return err
+		}
+		jumpIfFalsePos := c.emit(OpJumpIfFalse, 9999)
+		for _, stmt := range node.Consequent {
+			err := c.Compile(stmt)
+			if err != nil {
+				return err
+			}
+		}
+		if c.lastInstruction.Opcode == OpConstant {
+			c.emit(OpPop)
+		}
+		afterConsequentPos := len(c.instructions)
+		c.changeOperand(jumpIfFalsePos, afterConsequentPos)
+
+	case *LoopBlockNode:
+		startingPos := len(c.instructions)
+		err := c.Compile(node.Condition)
+		if err != nil {
+			return err
+		}
+		jumpIfFalsePos := c.emit(OpJumpIfFalse, 9999)
+		for _, stmt := range node.Body {
+			err := c.Compile(stmt)
+			if err != nil {
+				return err
+			}
+		}
+		c.emit(OpJump, startingPos)
+		afterBodyPos := len(c.instructions)
+		c.changeOperand(jumpIfFalsePos, afterBodyPos)
 	}
 	return nil
 }
