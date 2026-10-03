@@ -5,9 +5,10 @@ type TokenType string
 const (
 	ILLEGAL      TokenType = "ILLEGAL"
 	EOF          TokenType = "EOF"
-	DELIMITER    TokenType = "DELIMITER" // Matches '.' or '\n'
+	DELIMITER    TokenType = "DELIMITER"
 	CREATE_VAR   TokenType = "CREATE_VAR"
 	IF_CONDITION TokenType = "IF_CONDITION"
+	LOOP_START   TokenType = "LOOP_START"
 	END_BLOCK    TokenType = "END_BLOCK"
 	IDENT        TokenType = "IDENT"
 	NUMBER       TokenType = "NUMBER"

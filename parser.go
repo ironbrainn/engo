@@ -43,6 +43,7 @@ func NewParser(l *Lexer) *Parser {
 	p.prefixParseFns[IDENT] = p.parseIdentifier
 	p.prefixParseFns[NUMBER] = p.parseIntegerLiteral
 	p.prefixParseFns[STRING] = p.parseStringLiteral
+
 	p.infixParseFns = make(map[TokenType]func(Expression) Expression)
 	p.infixParseFns[PLUS] = p.parseInfixExpression
 	p.infixParseFns[MINUS] = p.parseInfixExpression
@@ -77,6 +78,7 @@ func (p *Parser) ParseProgram() *Program {
 }
 
 func (p *Parser) parseStatement() Statement {
+	LOOP_START := 0
 	switch p.curToken.Type {
 	case CREATE_VAR:
 		return p.parseVarDeclaration()
@@ -115,7 +117,7 @@ func (p *Parser) parseVarDeclaration() *VarDeclarationNode {
 	return stmt
 }
 
-func (p *Parser) parseLoopBlock() *LoopBlockNode {
+func (p *Parser) parseLoopBlock() Statement { // Changed return type to Statement interface
 	stmt := &LoopBlockNode{Token: p.curToken}
 	p.nextToken()
 
@@ -135,10 +137,14 @@ func (p *Parser) parseLoopBlock() *LoopBlockNode {
 		p.nextToken()
 	}
 
+	if p.curToken.Type == END_BLOCK {
+		p.nextToken()
+	}
+
 	return stmt
 }
 
-func (p *Parser) parseIfCondition() *IfConditionNode {
+func (p *Parser) parseIfCondition() Statement { // Changed return type to Statement interface
 	stmt := &IfConditionNode{Token: p.curToken}
 	p.nextToken()
 
@@ -155,6 +161,10 @@ func (p *Parser) parseIfCondition() *IfConditionNode {
 		if conseqStmt != nil {
 			stmt.Consequent = append(stmt.Consequent, conseqStmt)
 		}
+		p.nextToken()
+	}
+
+	if p.curToken.Type == END_BLOCK {
 		p.nextToken()
 	}
 
