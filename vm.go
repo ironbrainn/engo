@@ -137,6 +137,13 @@ func (vm *VM) executeBinaryOperation(op Opcode) error {
 		vm.push(resObj)
 		return nil
 	}
+
+	if op == OpAdd && left.Type() == STRING_OBJ && right.Type() == STRING_OBJ {
+		resObj := &String{Value: left.(*String).Value + right.(*String).Value}
+		vm.gc.Track(resObj)
+		vm.push(resObj)
+		return nil
+	}
 	return fmt.Errorf("unsupported type execution alignment for binary operation: %s and %s", left.Type(), right.Type())
 }
 
@@ -160,6 +167,17 @@ func (vm *VM) executeComparison(op Opcode) error {
 
 		var resObj *Integer
 		if result {
+			resObj = &Integer{Value: 1}
+		} else {
+			resObj = &Integer{Value: 0}
+		}
+		vm.gc.Track(resObj)
+		vm.push(resObj)
+		return nil
+	}
+	if op == OpEqual && left.Type() == STRING_OBJ && right.Type() == STRING_OBJ {
+		var resObj *Integer
+		if left.(*String).Value == right.(*String).Value {
 			resObj = &Integer{Value: 1}
 		} else {
 			resObj = &Integer{Value: 0}

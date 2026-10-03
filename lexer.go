@@ -134,13 +134,34 @@ func (l *Lexer) skipWhitespace() {
 
 func (l *Lexer) readString() Token {
 	l.pos++
-	start := l.pos
-	for l.pos < len(l.input) && l.input[l.pos] != '"' {
+	var literal strings.Builder
+	for l.pos < len(l.input) {
+		ch := l.input[l.pos]
+		if ch == '"' {
+			l.pos++
+			break
+		}
+		if ch == '\\' && l.pos+1 < len(l.input) {
+			next := l.input[l.pos+1]
+			switch next {
+			case 'n':
+				literal.WriteByte('\n')
+			case 't':
+				literal.WriteByte('\t')
+			case 'r':
+				literal.WriteByte('\r')
+			case '"':
+				literal.WriteByte('"')
+			case '\\':
+				literal.WriteByte('\\')
+			default:
+				literal.WriteByte(next)
+			}
+			l.pos += 2
+			continue
+		}
+		literal.WriteByte(ch)
 		l.pos++
 	}
-	literal := l.input[start:l.pos]
-	if l.pos < len(l.input) {
-		l.pos++
-	}
-	return Token{Type: STRING, Literal: literal}
+	return Token{Type: STRING, Literal: literal.String()}
 }

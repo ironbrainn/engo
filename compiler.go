@@ -99,6 +99,10 @@ func (c *Compiler) Compile(node Node) error {
 		integer := &Integer{Value: node.Value}
 		c.emit(OpConstant, c.addConstant(integer))
 
+	case *StringLiteral:
+		str := &String{Value: node.Value}
+		c.emit(OpConstant, c.addConstant(str))
+
 	case *IfConditionNode:
 		err := c.Compile(node.Condition)
 		if err != nil {

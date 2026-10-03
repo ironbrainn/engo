@@ -31,7 +31,7 @@ func Eval(node Node, env *Environment) Object {
 		return &Integer{Value: node.Value}
 
 	case *StringLiteral:
-		return &Null{}
+		return &String{Value: node.Value}
 
 	case *InfixExpression:
 		left := Eval(node.Left, env)
@@ -70,6 +70,9 @@ func evalInfixExpression(operator string, left, right Object) Object {
 	if left.Type() == NUMBER_OBJ && right.Type() == NUMBER_OBJ {
 		return evalIntegerInfixExpression(operator, left.(*Integer), right.(*Integer))
 	}
+	if left.Type() == STRING_OBJ && right.Type() == STRING_OBJ {
+		return evalStringInfixExpression(operator, left.(*String), right.(*String))
+	}
 	return newError("type mismatch or unsupported operator: %s %s %s", left.Type(), operator, right.Type())
 }
 
@@ -97,6 +100,17 @@ func evalIntegerInfixExpression(operator string, left, right *Integer) Object {
 		return nativeBoolToObj(leftVal < rightVal)
 	default:
 		return newError("unknown operator: %s", operator)
+	}
+}
+
+func evalStringInfixExpression(operator string, left, right *String) Object {
+	switch operator {
+	case "plus", "added with", "+":
+		return &String{Value: left.Value + right.Value}
+	case "is equal to", "equals", "=":
+		return nativeBoolToObj(left.Value == right.Value)
+	default:
+		return newError("unknown string operator: %s", operator)
 	}
 }
 
@@ -162,6 +176,8 @@ func isTruthy(obj Object) bool {
 		return false
 	case NUMBER_OBJ:
 		return obj.(*Integer).Value != 0
+	case STRING_OBJ:
+		return obj.(*String).Value != ""
 	default:
 		return true
 	}

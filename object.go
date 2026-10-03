@@ -6,6 +6,7 @@ type ObjectType string
 
 const (
 	NUMBER_OBJ ObjectType = "NUMBER"
+	STRING_OBJ ObjectType = "STRING"
 	NULL_OBJ   ObjectType = "NULL"
 )
 
@@ -20,6 +21,13 @@ type Integer struct {
 
 func (i *Integer) Type() ObjectType { return NUMBER_OBJ }
 func (i *Integer) Inspect() string  { return fmt.Sprintf("%d", i.Value) }
+
+type String struct {
+	Value string
+}
+
+func (s *String) Type() ObjectType { return STRING_OBJ }
+func (s *String) Inspect() string  { return fmt.Sprintf("%q", s.Value) }
 
 type Null struct{}
 

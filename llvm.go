@@ -64,6 +64,9 @@ func (l *LLVMGenerator) generateExpression(expr Expression) (string, error) {
 	case *IntegerLiteral:
 		return fmt.Sprintf("%d", node.Value), nil
 
+	case *StringLiteral:
+		return "", fmt.Errorf("string literals are not supported by LLVM generation yet")
+
 	case *Identifier:
 		l.registerCount++
 		reg := fmt.Sprintf("%%t%d", l.registerCount)
