@@ -48,9 +48,12 @@ func (v *VarDeclarationNode) statementNode()       {}
 func (v *VarDeclarationNode) TokenLiteral() string { return v.Token.Literal }
 func (v *VarDeclarationNode) String() string {
 	var out bytes.Buffer
-	out.WriteString(v.TokenLiteral() + " " + v.Name)
+	out.WriteString(v.TokenLiteral())
+	out.WriteByte(' ')
+	out.WriteString(v.Name)
 	if v.Value != nil {
-		out.WriteString(" set to " + v.Value.String())
+		out.WriteString(" set to ")
+		out.WriteString(v.Value.String())
 	}
 	out.WriteString(".")
 	return out.String()
@@ -66,7 +69,10 @@ func (l *LoopBlockNode) statementNode()       {}
 func (l *LoopBlockNode) TokenLiteral() string { return l.Token.Literal }
 func (l *LoopBlockNode) String() string {
 	var out bytes.Buffer
-	out.WriteString(l.TokenLiteral() + " (" + l.Condition.String() + ") { ")
+	out.WriteString(l.TokenLiteral())
+	out.WriteString(" (")
+	out.WriteString(l.Condition.String())
+	out.WriteString(") { ")
 	for _, s := range l.Body {
 		if s != nil {
 			out.WriteString(s.String())
@@ -86,7 +92,10 @@ func (i *IfConditionNode) statementNode()       {}
 func (i *IfConditionNode) TokenLiteral() string { return i.Token.Literal }
 func (i *IfConditionNode) String() string {
 	var out bytes.Buffer
-	out.WriteString(i.TokenLiteral() + " (" + i.Condition.String() + ") then { ")
+	out.WriteString(i.TokenLiteral())
+	out.WriteString(" (")
+	out.WriteString(i.Condition.String())
+	out.WriteString(") then { ")
 	for _, s := range i.Consequent {
 		if s != nil {
 			out.WriteString(s.String())
