@@ -45,22 +45,20 @@ func (c *Compiler) Compile(node Node) error {
 		}
 
 	case *VarDeclarationNode:
-
 		symbol := c.symbolTable.Define(node.Name)
-
 		if node.Value != nil {
 			err := c.Compile(node.Value)
 			if err != nil {
 				return err
 			}
+			c.emit(OpSetVar, symbol.Index)
 		} else {
 			constIndex := c.addConstant(&Null{})
 			c.emit(OpConstant, constIndex)
+			c.emit(OpSetVar, symbol.Index)
 		}
-		c.emit(OpSetVar, symbol.Index)
 
 	case *InfixExpression:
-
 		err := c.Compile(node.Left)
 		if err != nil {
 			return err
