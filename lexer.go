@@ -94,7 +94,8 @@ func (l *Lexer) NextToken() Token {
 			if strings.HasPrefix(remaining, phrase) {
 				phraseLen := len(phrase)
 				if phraseLen > len(matchedPhrase) {
-					if l.pos+phraseLen == len(l.input) || !unicode.IsLetter(rune(l.input[l.pos+phraseLen])) {
+					nextPos := l.pos + phraseLen
+					if nextPos == len(l.input) || !(unicode.IsLetter(rune(l.input[nextPos])) || unicode.IsDigit(rune(l.input[nextPos])) || l.input[nextPos] == '_') {
 						matchedPhrase = phrase
 						matchedType = tType
 					}
@@ -109,7 +110,7 @@ func (l *Lexer) NextToken() Token {
 
 		if unicode.IsLetter(rune(ch)) {
 			start := l.pos
-			for l.pos < len(l.input) && (unicode.IsLetter(rune(l.input[l.pos])) || unicode.IsDigit(rune(l.input[l.pos]))) {
+			for l.pos < len(l.input) && (unicode.IsLetter(rune(l.input[l.pos])) || unicode.IsDigit(rune(l.input[l.pos])) || l.input[l.pos] == '_') {
 				l.pos++
 			}
 			word := l.input[start:l.pos]
