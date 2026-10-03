@@ -67,7 +67,8 @@ func (vm *VM) Run() error {
 				symbolIndex := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
 				frame.ip += 2
 
-				vm.globals[symbolIndex] = vm.pop()
+				val := vm.pop()
+				vm.globals[symbolIndex] = val
 
 			case OpGetVar:
 				symbolIndex := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
