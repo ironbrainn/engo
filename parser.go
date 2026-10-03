@@ -78,7 +78,6 @@ func (p *Parser) ParseProgram() *Program {
 }
 
 func (p *Parser) parseStatement() Statement {
-	LOOP_START := 0
 	switch p.curToken.Type {
 	case CREATE_VAR:
 		return p.parseVarDeclaration()
