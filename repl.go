@@ -11,10 +11,13 @@ const PROMPT = "engo> "
 
 func StartREPL() {
 	scanner := bufio.NewScanner(os.Stdin)
-
 	constants := []Object{}
 	symbolTable := NewSymbolTable()
 	globals := make([]Object, 65536)
+
+	dummyBytecode := &Bytecode{Instructions: Instruction{}, Constants: []Object{}}
+	vm := NewVM(dummyBytecode)
+	vm.globals = globals
 
 	fmt.Println("--- Engo Interactive REPL Console ---")
 	fmt.Println("Type your Engo commands or type 'exit' to quit.")
@@ -69,8 +72,11 @@ func StartREPL() {
 		bytecode := compiler.Bytecode()
 		constants = bytecode.Constants
 
-		vm := NewVM(bytecode)
-		vm.globals = globals
+		vm.constants = bytecode.Constants
+
+		newFrame := NewFrame(bytecode.Instructions, 0)
+		vm.frames[0] = newFrame
+		vm.framesIndex = 1
 
 		err = vm.Run()
 		if err != nil {
