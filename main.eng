@@ -1,2 +1,22 @@
-create variable named score.
-make dynamic field ammo.
+create variable named countdown set to 5.
+repeat until countdown equals 0.
+    show countdown.
+    countdown is now countdown minus 1.
+end repeat.
+show "liftoff".
+
+create variable named total set to 0.
+create variable named i set to 1.
+repeat while i is less than 6.
+    total is now total plus i.
+    i is now i plus 1.
+end repeat.
+show "sum of 1 to 5 is".
+show total.
+
+create variable named greeting set to "hello" plus " world".
+show greeting.
+
+check if total is greater than 10.
+    show "total is big".
+end check.
