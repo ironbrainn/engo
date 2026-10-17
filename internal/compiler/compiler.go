@@ -1,4 +1,3 @@
-// Package compiler turns an AST into bytecode.
 package compiler
 
 import (
@@ -14,14 +13,13 @@ type Compiler struct {
 	instructions code.Instruction
 	constants    []object.Object
 	symbolTable  *SymbolTable
-	err          error // first limit error (operand too large); reported by Compile(*Program)
+	err          error
 }
 
 func New() *Compiler {
 	return NewWithState(NewSymbolTable(), []object.Object{})
 }
 
-// NewWithState lets the REPL carry symbols and constants across lines.
 func NewWithState(symbolTable *SymbolTable, constants []object.Object) *Compiler {
 	return &Compiler{
 		instructions: code.Instruction{},
@@ -51,8 +49,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 			return posErr(node.Token, "'%s' already exists; to change it write: %s is now <value>.", node.Name, node.Name)
 		}
 
-		// Compile the value BEFORE defining the name, so a variable can't
-		// read itself in its own initializer.
 		if node.Value != nil {
 			if err := c.Compile(node.Value); err != nil {
 				return err
@@ -60,8 +56,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 			symbol := c.symbolTable.Define(node.Name)
 			c.emit(code.OpSetVar, symbol.Index)
 		} else {
-			// Declared but unassigned: reading it is an error until it is
-			// given a value. Clearing the slot makes loops start fresh.
 			symbol := c.symbolTable.Define(node.Name)
 			c.emit(code.OpClearVar, symbol.Index)
 		}
@@ -149,7 +143,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 			return err
 		}
 		if node.Until {
-			// "repeat until X" keeps looping while X is NOT true.
 			c.emit(code.OpNot)
 		}
 		jumpIfFalsePos := c.emit(code.OpJumpIfFalse, 9999)
@@ -165,7 +158,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 	switch node.Operator {
 	case "and":
-		// Short-circuit: the right side runs only if the left is truthy.
 		if err := c.Compile(node.Left); err != nil {
 			return err
 		}
@@ -184,8 +176,6 @@ func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 		return nil
 
 	case "or":
-		// Short-circuit: the right side runs only if the left is falsy.
-		// "jump if NOT x is false" == "jump if x is true".
 		if err := c.Compile(node.Left); err != nil {
 			return err
 		}
@@ -233,10 +223,10 @@ func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 		c.emit(code.OpGreaterThan)
 	case "<":
 		c.emit(code.OpLessThan)
-	case ">=": // a >= b  ==  not (a < b)
+	case ">=":
 		c.emit(code.OpLessThan)
 		c.emit(code.OpNot)
-	case "<=": // a <= b  ==  not (a > b)
+	case "<=":
 		c.emit(code.OpGreaterThan)
 		c.emit(code.OpNot)
 	default:
@@ -245,8 +235,6 @@ func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 	return nil
 }
 
-// compileBlock compiles statements in their own lexical scope. The scope is
-// always popped, even on error, so the REPL's symbol table stays consistent.
 func (c *Compiler) compileBlock(stmts []ast.Statement) error {
 	c.symbolTable.EnterBlock()
 	defer c.symbolTable.ExitBlock()
@@ -265,7 +253,6 @@ func (c *Compiler) addConstant(obj object.Object) int {
 	return len(c.constants) - 1
 }
 
-// checkOperands records an error instead of silently truncating a 16-bit operand.
 func (c *Compiler) checkOperands(op code.Opcode, operands []int) {
 	if c.err != nil {
 		return

@@ -1,8 +1,3 @@
-// Package ast defines Engo's syntax tree.
-//
-// Operators are stored in canonical form ("+", "-", "*", "/", "%", "==", "!=",
-// "<", ">", "<=", ">=", "and", "or", "not") no matter which English phrase the
-// programmer wrote, so no later stage needs to know the phrases.
 package ast
 
 import (
@@ -47,11 +42,6 @@ func (p *Program) String() string {
 	return out.String()
 }
 
-// ---------- statements ----------
-
-// VarDeclarationNode is "create variable x." or "create variable x set to 5."
-// A declaration without a value leaves the variable unassigned until it is
-// first given one; reading it before then is an error.
 type VarDeclarationNode struct {
 	Token token.Token
 	Name  string
@@ -73,8 +63,6 @@ func (v *VarDeclarationNode) String() string {
 	return out.String()
 }
 
-// AssignStatement changes an existing variable: "score is now score plus 1."
-// Token is the identifier token, so it carries the statement's position.
 type AssignStatement struct {
 	Token token.Token
 	Name  string
@@ -87,7 +75,6 @@ func (a *AssignStatement) String() string {
 	return a.Name + " is now " + a.Value.String() + "."
 }
 
-// ShowStatement prints a value: "show score."
 type ShowStatement struct {
 	Token token.Token
 	Value Expression
@@ -99,7 +86,6 @@ func (s *ShowStatement) String() string {
 	return "show " + s.Value.String() + "."
 }
 
-// LoopBlockNode is both "repeat while" (Until=false) and "repeat until" (Until=true).
 type LoopBlockNode struct {
 	Token     token.Token
 	Until     bool
@@ -120,9 +106,6 @@ func (l *LoopBlockNode) String() string {
 	return out.String()
 }
 
-// IfConditionNode is "check if ... [otherwise check if ...] [otherwise] ... end check."
-// An "otherwise check if" chain is stored as a single nested IfConditionNode
-// in Alternative.
 type IfConditionNode struct {
 	Token       token.Token
 	Condition   Expression
@@ -155,8 +138,6 @@ func writeStatements(out *bytes.Buffer, stmts []Statement) {
 		}
 	}
 }
-
-// ---------- expressions ----------
 
 type Identifier struct {
 	Token token.Token
@@ -203,7 +184,6 @@ func (b *BooleanLiteral) expressionNode()      {}
 func (b *BooleanLiteral) TokenLiteral() string { return b.Token.Literal }
 func (b *BooleanLiteral) String() string       { return b.Token.Literal }
 
-// NothingLiteral is the explicit empty value: "nothing".
 type NothingLiteral struct {
 	Token token.Token
 }
@@ -212,7 +192,6 @@ func (n *NothingLiteral) expressionNode()      {}
 func (n *NothingLiteral) TokenLiteral() string { return n.Token.Literal }
 func (n *NothingLiteral) String() string       { return "nothing" }
 
-// PrefixExpression is unary minus ("-") or "not".
 type PrefixExpression struct {
 	Token    token.Token
 	Operator string

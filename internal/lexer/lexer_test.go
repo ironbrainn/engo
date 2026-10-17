@@ -90,7 +90,6 @@ func TestFlexibleSpacingInsidePhrases(t *testing.T) {
 	if !equalTypes(types(toks), want) {
 		t.Errorf("got %v, want %v", types(toks), want)
 	}
-	// ...but a newline never glues a phrase together.
 	toks = lexAll("check\nif")
 	if toks[0].Type == token.IF_CONDITION {
 		t.Errorf("a phrase must not span lines")
@@ -122,27 +121,21 @@ func TestComments(t *testing.T) {
 	}
 }
 
-// Filler words are skipped only in their one exact position; everywhere else
-// they are ordinary names (M1 swallowed them everywhere).
 func TestContextualFillerWords(t *testing.T) {
-	// skipped right after "create variable"
 	toks := lexAll("create variable named x. create variable called y.")
 	want := []token.Type{token.CREATE_VAR, token.IDENT, token.DELIMITER, token.CREATE_VAR, token.IDENT, token.DELIMITER, token.EOF}
 	if !equalTypes(types(toks), want) {
 		t.Errorf("got %v, want %v", types(toks), want)
 	}
-	// "please" skipped at the start of a statement
 	if tok := New("please show 1.").NextToken(); tok.Type != token.SHOW {
 		t.Errorf("'please' not skipped: %+v", tok)
 	}
-	// but ordinary names elsewhere
 	for _, name := range []string{"a", "it", "value", "the", "with", "named", "by", "please"} {
 		toks := lexAll("show " + name + " plus 1.")
 		if toks[1].Type != token.IDENT || toks[1].Literal != name {
 			t.Errorf("%q should be a name here, got %+v", name, toks[1])
 		}
 	}
-	// and a name directly after "create variable" that is not filler is kept
 	toks = lexAll("create variable it.")
 	if toks[1].Type != token.IDENT || toks[1].Literal != "it" {
 		t.Errorf("got %+v", toks[1])
@@ -160,8 +153,7 @@ func TestStringEscapesAndMultilinePositions(t *testing.T) {
 	if toks[1].Literal != "a\nb\"c" {
 		t.Errorf("escapes: %q", toks[1].Literal)
 	}
-	// the multi-line string pushes the final 'show' to line 3
-	last := toks[len(toks)-4] // SHOW before z
+	last := toks[len(toks)-4]
 	if last.Type != token.SHOW || last.Line != 3 {
 		t.Errorf("position after multiline string: %+v", last)
 	}
@@ -170,6 +162,6 @@ func TestStringEscapesAndMultilinePositions(t *testing.T) {
 func TestNoPanicOnArbitraryInput(t *testing.T) {
 	inputs := []string{"", "\x00\xff\xfe", "((((", "....", "\"", "#", "\u00e9\u00e8", "is", "is not", "otherwise  ", "3.", ".5"}
 	for _, in := range inputs {
-		lexAll(in) // must terminate without panicking
+		lexAll(in)
 	}
 }

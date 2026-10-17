@@ -1,8 +1,3 @@
-// Package eval is a tree-walking evaluator. It is not used by `engo run` or
-// the REPL; it exists as an independent reference implementation so tests can
-// check that the bytecode VM and the optimizer behave exactly the same way.
-// Arithmetic and comparison semantics come from package object, shared with
-// the VM, so the two engines can only differ in control flow and scoping.
 package eval
 
 import (
@@ -12,7 +7,6 @@ import (
 	"engo/internal/object"
 )
 
-// Error is an evaluation failure travelling up the tree as a value.
 type Error struct{ Message string }
 
 func (e *Error) Type() object.Type { return "ERROR" }
@@ -22,7 +16,6 @@ func newError(format string, a ...interface{}) *Error {
 	return &Error{Message: fmt.Sprintf(format, a...)}
 }
 
-// IsError reports whether obj is an evaluation error.
 func IsError(obj object.Object) bool {
 	_, ok := obj.(*Error)
 	return ok
@@ -38,7 +31,7 @@ func Eval(node ast.Node, env *Environment) object.Object {
 			return newError("'%s' already exists", node.Name)
 		}
 		if node.Value == nil {
-			env.Set(node.Name, nil) // declared, unassigned
+			env.Set(node.Name, nil)
 			return object.Nothing
 		}
 		val := Eval(node.Value, env)
@@ -124,8 +117,6 @@ func Eval(node ast.Node, env *Environment) object.Object {
 			if IsError(cond) {
 				return cond
 			}
-			// "repeat while" stops when the condition turns false;
-			// "repeat until" stops when it turns true.
 			if object.IsTruthy(cond) == node.Until {
 				break
 			}
@@ -159,7 +150,6 @@ func evalInfix(node *ast.InfixExpression, env *Environment) object.Object {
 		return left
 	}
 
-	// and / or short-circuit, exactly like the compiled code.
 	switch node.Operator {
 	case "and":
 		if !object.IsTruthy(left) {

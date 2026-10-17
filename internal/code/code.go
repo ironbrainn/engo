@@ -1,4 +1,3 @@
-// Package code defines Engo's bytecode: opcodes, encoding and disassembly.
 package code
 
 import (
@@ -15,10 +14,10 @@ const (
 	OpConstant Opcode = iota
 	OpTrue
 	OpFalse
-	OpNull // pushes `nothing`
+	OpNull
 	OpSetVar
 	OpGetVar
-	OpClearVar // marks a variable as unassigned
+	OpClearVar
 	OpAdd
 	OpSub
 	OpMul
@@ -34,8 +33,6 @@ const (
 	OpPop
 	OpPrint
 )
-
-// MaxOperand is the largest value a 2-byte operand can hold.
 const MaxOperand = 0xFFFF
 
 type Definition struct {
@@ -67,17 +64,14 @@ var definitions = map[Opcode]*Definition{
 	OpPrint:       {"OpPrint", []int{}},
 }
 
-// Bytecode is a compiled program.
 type Bytecode struct {
 	Instructions Instruction
 	Constants    []object.Object
-	// VarNames[i] is the source name of variable slot i (for error messages).
-	VarNames []string
+	VarNames     []string
 }
 
 type Instruction []byte
 
-// Lookup returns the definition of an opcode byte.
 func Lookup(op byte) (*Definition, error) {
 	def, ok := definitions[Opcode(op)]
 	if !ok {
@@ -86,7 +80,6 @@ func Lookup(op byte) (*Definition, error) {
 	return def, nil
 }
 
-// DefinitionOf returns the definition for op, or nil if it is undefined.
 func DefinitionOf(op Opcode) *Definition { return definitions[op] }
 
 func Make(op Opcode, operands ...int) Instruction {
@@ -118,8 +111,6 @@ func Make(op Opcode, operands ...int) Instruction {
 	return instruction
 }
 
-// String disassembles the instructions. It stops at the first malformed
-// instruction instead of looping forever.
 func (ins Instruction) String() string {
 	var out bytes.Buffer
 

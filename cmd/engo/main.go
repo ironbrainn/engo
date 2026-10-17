@@ -1,4 +1,3 @@
-// Command engo runs, tests-by-REPL and builds Engo programs.
 package main
 
 import (
