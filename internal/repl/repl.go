@@ -1,4 +1,3 @@
-// Package repl implements the interactive shell.
 package repl
 
 import (
@@ -19,7 +18,6 @@ import (
 const prompt = "engo> "
 const continuePrompt = "  ... "
 
-// Start runs the REPL, reading from in and writing to out.
 func Start(in io.Reader, out io.Writer) {
 	scanner := bufio.NewScanner(in)
 	constants := []object.Object{}
@@ -69,7 +67,7 @@ func Start(in io.Reader, out io.Writer) {
 		program := p.ParseProgram()
 
 		if p.Incomplete {
-			continue // unfinished block: read another line
+			continue
 		}
 		buf.Reset()
 
