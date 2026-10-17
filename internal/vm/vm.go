@@ -1,4 +1,3 @@
-// Package vm executes Engo bytecode.
 package vm
 
 import (
@@ -15,8 +14,6 @@ const StackSize = 2048
 const MaxFrames = 1024
 const GlobalsSize = code.MaxOperand + 1
 
-// vmError is the only panic value the VM raises on purpose; Run converts it
-// into a normal error. Any other panic is a real bug and is re-raised.
 type vmError struct{ msg string }
 
 type VM struct {
@@ -29,11 +26,8 @@ type VM struct {
 	frames      []*Frame
 	framesIndex int
 
-	// Out is where `show` writes. Defaults to os.Stdout.
 	Out io.Writer
 
-	// MaxSteps, when > 0, stops a run after that many instructions with an
-	// error (a guard against infinite loops). 0 means unlimited.
 	MaxSteps int64
 }
 
@@ -48,8 +42,6 @@ func New(bytecode *code.Bytecode) *VM {
 	return vm
 }
 
-// LoadProgram points the VM at new bytecode and resets execution state
-// (stack, frames) while keeping globals, so the REPL can run line after line.
 func (vm *VM) LoadProgram(bytecode *code.Bytecode) {
 	vm.constants = bytecode.Constants
 	vm.varNames = bytecode.VarNames
@@ -58,7 +50,6 @@ func (vm *VM) LoadProgram(bytecode *code.Bytecode) {
 	vm.sp = 0
 }
 
-// StackDepth reports how many values are on the stack (0 between runs).
 func (vm *VM) StackDepth() int { return vm.sp }
 
 func (vm *VM) currentFrame() *Frame {
