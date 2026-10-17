@@ -1,0 +1,3 @@
+# Hello, Engo!
+create variable named name set to "world".
+show "Hello, " plus name plus "!".

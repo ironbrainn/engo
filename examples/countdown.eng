@@ -1,0 +1,7 @@
+# repeat until stops as soon as the condition becomes true
+create variable named countdown set to 5.
+repeat until countdown equals 0.
+    show countdown.
+    countdown is now countdown minus 1.
+end repeat.
+show "liftoff".
