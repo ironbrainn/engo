@@ -1,4 +1,3 @@
-// Package parser turns tokens into an AST using a Pratt parser.
 package parser
 
 import (
@@ -10,8 +9,6 @@ import (
 	"engo/internal/token"
 )
 
-// Binding powers, lowest to highest. `not` sits between `and` and the
-// comparisons, so "not x equals 5" means "not (x equals 5)".
 const (
 	_ int = iota
 	precLowest
@@ -41,7 +38,6 @@ var precedences = map[token.Type]int{
 	token.MODULO:        precProduct,
 }
 
-// operators maps an operator token to its canonical spelling in the AST.
 var operators = map[token.Type]string{
 	token.OR:            "or",
 	token.AND:           "and",
@@ -59,13 +55,10 @@ var operators = map[token.Type]string{
 }
 
 type Parser struct {
-	l         *lexer.Lexer
-	curToken  token.Token
-	peekToken token.Token
-	Errors    []string
-
-	// Incomplete is true when the input ended inside an unclosed block.
-	// The REPL uses it to ask for more lines instead of reporting an error.
+	l          *lexer.Lexer
+	curToken   token.Token
+	peekToken  token.Token
+	Errors     []string
 	Incomplete bool
 
 	prefixParseFns map[token.Type]func() ast.Expression
@@ -100,12 +93,10 @@ func New(l *lexer.Lexer) *Parser {
 	return p
 }
 
-// errorAt records an error that points at a source position.
 func (p *Parser) errorAt(tok token.Token, format string, args ...interface{}) {
 	p.Errors = append(p.Errors, fmt.Sprintf("line %d:%d: %s", tok.Line, tok.Col, fmt.Sprintf(format, args...)))
 }
 
-// describe renders a token for use inside an error message.
 func describe(t token.Token) string {
 	switch {
 	case t.Type == token.EOF:
@@ -133,8 +124,6 @@ func (p *Parser) nextToken() {
 	p.peekToken = p.l.NextToken()
 }
 
-// Invariant: every parseXxx statement function returns with curToken on the
-// LAST token of the statement (its terminating delimiter, or EOF).
 func (p *Parser) ParseProgram() *ast.Program {
 	program := &ast.Program{}
 	program.Statements = []ast.Statement{}
@@ -183,8 +172,6 @@ func (p *Parser) parseStatement() ast.Statement {
 	}
 }
 
-// endStatement requires the statement to end here (delimiter or EOF) and
-// leaves curToken on that delimiter. Trailing junk is an error, not ignored.
 func (p *Parser) endStatement() bool {
 	if p.peekToken.Type == token.DELIMITER || p.peekToken.Type == token.EOF {
 		p.nextToken()
@@ -210,8 +197,8 @@ func (p *Parser) parseVarDeclaration() ast.Statement {
 	stmt.Name = p.curToken.Literal
 
 	if p.peekToken.Type == token.ASSIGN {
-		p.nextToken() // ASSIGN
-		p.nextToken() // first token of the value
+		p.nextToken()
+		p.nextToken()
 		stmt.Value = p.parseExpression(precLowest)
 		if stmt.Value == nil {
 			p.panicModeRecovery()
@@ -227,8 +214,8 @@ func (p *Parser) parseVarDeclaration() ast.Statement {
 
 func (p *Parser) parseAssignment() ast.Statement {
 	stmt := &ast.AssignStatement{Token: p.curToken, Name: p.curToken.Literal}
-	p.nextToken() // ASSIGN
-	p.nextToken() // first token of the value
+	p.nextToken()
+	p.nextToken()
 
 	stmt.Value = p.parseExpression(precLowest)
 	if stmt.Value == nil {
@@ -265,7 +252,7 @@ func (p *Parser) parseLoopBlock() ast.Statement {
 		p.panicModeRecovery()
 		return nil
 	}
-	if !p.endStatement() { // the header sentence
+	if !p.endStatement() {
 		return nil
 	}
 	p.nextToken()
@@ -276,7 +263,7 @@ func (p *Parser) parseLoopBlock() ast.Statement {
 	}
 	stmt.Body = body
 
-	if !p.endStatement() { // the closing sentence
+	if !p.endStatement() {
 		return nil
 	}
 	return stmt
@@ -287,15 +274,12 @@ func (p *Parser) parseIfCondition() ast.Statement {
 	if chain == nil {
 		return nil
 	}
-	if !p.endStatement() { // the single closing sentence for the whole chain
+	if !p.endStatement() {
 		return nil
 	}
 	return chain
 }
 
-// parseIfChain parses "check if ..." (or "otherwise check if ...") plus any
-// following otherwise-branches, and returns with curToken on the closer. The
-// whole chain shares one closing sentence, which the caller consumes.
 func (p *Parser) parseIfChain() *ast.IfConditionNode {
 	stmt := &ast.IfConditionNode{Token: p.curToken}
 	p.nextToken()
@@ -338,10 +322,6 @@ func (p *Parser) parseIfChain() *ast.IfConditionNode {
 	return stmt
 }
 
-// parseBlock parses statements until the block's closer (or one of the extra
-// stop tokens). "stop here" closes any block. On success curToken is the token
-// that stopped the block. A closer of the wrong kind or a missing closer is
-// reported against the token that opened the block.
 func (p *Parser) parseBlock(opener token.Token, closer token.Type, extra ...token.Type) ([]ast.Statement, bool) {
 	body := []ast.Statement{}
 	for {
@@ -438,7 +418,6 @@ func (p *Parser) parseNothingLiteral() ast.Expression {
 	return &ast.NothingLiteral{Token: p.curToken}
 }
 
-// parsePrefixExpression handles unary minus and `not`.
 func (p *Parser) parsePrefixExpression() ast.Expression {
 	expr := &ast.PrefixExpression{Token: p.curToken}
 	prec := precPrefix
