@@ -1,5 +1,3 @@
-// Package object defines Engo's runtime values and the single, shared
-// implementation of its operators (see ops.go).
 package object
 
 import (
@@ -33,7 +31,6 @@ type Float struct{ Value float64 }
 
 func (f *Float) Type() Type { return FLOAT }
 
-// Inspect always shows a decimal point so 10.0 is not mistaken for 10.
 func (f *Float) Inspect() string {
 	s := strconv.FormatFloat(f.Value, 'f', -1, 64)
 	if !strings.Contains(s, ".") && !math.IsInf(f.Value, 0) && !math.IsNaN(f.Value) {
@@ -62,7 +59,6 @@ type Null struct{}
 func (n *Null) Type() Type      { return NULL }
 func (n *Null) Inspect() string { return "nothing" }
 
-// Shared singletons for the values that carry no data.
 var (
 	True    = &Boolean{Value: true}
 	False   = &Boolean{Value: false}
@@ -76,8 +72,6 @@ func FromBool(b bool) *Boolean {
 	return False
 }
 
-// Display is what `show` prints and what text-concatenation uses: text
-// appears raw (no quotes); everything else uses Inspect.
 func Display(o Object) string {
 	if s, ok := o.(*String); ok {
 		return s.Value
@@ -85,8 +79,6 @@ func Display(o Object) string {
 	return o.Inspect()
 }
 
-// IsTruthy is the one definition of truthiness shared by every engine:
-// nothing, false, 0, 0.0 and "" are false; everything else is true.
 func IsTruthy(o Object) bool {
 	switch v := o.(type) {
 	case nil:
@@ -105,7 +97,6 @@ func IsTruthy(o Object) bool {
 	return true
 }
 
-// TypeName is the user-facing name of a value's type, used in error messages.
 func TypeName(o Object) string {
 	switch o.(type) {
 	case *Integer, *Float:
