@@ -1,9 +1,3 @@
-// Package optimizer performs constant folding on the AST.
-//
-// Dead-branch elimination is deliberately absent: deleting `check if 0` bodies
-// also deletes the variable declarations inside them, which changes which
-// programs compile. It can return once a semantic-analysis pass owns
-// declarations.
 package optimizer
 
 import (
@@ -55,10 +49,6 @@ func (o *Optimizer) optimizeStatement(stmt ast.Statement) ast.Statement {
 	return stmt
 }
 
-// foldExpression replaces operations on numeric literals with their result.
-// It uses package object's operators, so a folded value is exactly what the
-// VM would compute; anything that would fail at runtime (division by zero,
-// overflow) is left alone so the error still happens at runtime.
 func (o *Optimizer) foldExpression(expr ast.Expression) ast.Expression {
 	if expr == nil {
 		return nil
@@ -104,7 +94,6 @@ func (o *Optimizer) foldExpression(expr ast.Expression) ast.Expression {
 	return expr
 }
 
-// literalValue returns the runtime value of a numeric literal node.
 func literalValue(e ast.Expression) (object.Object, bool) {
 	switch n := e.(type) {
 	case *ast.IntegerLiteral:
