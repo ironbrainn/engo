@@ -1,0 +1,17 @@
+# Helper functions, a loop, and locals that never leak
+define square with n.
+    give back n times n.
+end define.
+
+define sum_of_squares with limit.
+    create variable named total set to 0.
+    create variable named i set to 1.
+    repeat while i is at most limit.
+        total is now total plus call square with i.
+        i is now i plus 1.
+    end repeat.
+    give back total.
+end define.
+
+show call sum_of_squares with 10.
+show call square with 12.

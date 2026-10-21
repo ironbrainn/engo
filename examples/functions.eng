@@ -1,0 +1,49 @@
+# Functions: parameters, give back, recursion, and use before definition
+define greet with name.
+    give back "Hello, " plus name plus "!".
+end define.
+
+define factorial with n.
+    check if n is at most 1.
+        give back 1.
+    end check.
+    give back n times call factorial with n minus 1.
+end define.
+
+define fib with n.
+    check if n is less than 2.
+        give back n.
+    end check.
+    give back (call fib with n minus 1) plus (call fib with n minus 2).
+end define.
+
+define gcd with a and b.
+    check if b equals 0.
+        give back a.
+    end check.
+    give back call gcd with b and a mod b.
+end define.
+
+show call greet with "Engo".
+show call factorial with 10.
+show call fib with 15.
+show call gcd with 48 and 18.
+
+# a function may be called before its definition appears
+show call is_even with 10.
+
+define is_even with n.
+    check if n equals 0.
+        give back true.
+    otherwise.
+        give back call is_odd with n minus 1.
+    end check.
+end define.
+
+define is_odd with n.
+    check if n equals 0.
+        give back false.
+    otherwise.
+        give back call is_even with n minus 1.
+    end check.
+end define.

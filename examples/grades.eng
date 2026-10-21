@@ -1,0 +1,16 @@
+# Letter grades with an otherwise-chain, and/or/not
+create variable named score set to 85.
+create variable named grade set to "?".
+check if score is at least 90.
+    grade is now "A".
+otherwise check if score is at least 80 and score is less than 90.
+    grade is now "B".
+otherwise check if score is at least 70.
+    grade is now "C".
+otherwise.
+    grade is now "D".
+end check.
+show "Score " plus score plus " earns grade " plus grade.
+
+create variable named passed set to not (grade equals "D" or grade equals "F").
+show passed.

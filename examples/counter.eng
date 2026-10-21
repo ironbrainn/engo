@@ -1,0 +1,12 @@
+# A function can read and change top-level variables declared above it
+create variable named counter set to 0.
+
+define bump.
+    counter is now counter plus 1.
+    give back counter.
+end define.
+
+call bump.
+call bump.
+show "counter is now " plus call bump.
+show counter.

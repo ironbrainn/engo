@@ -1,0 +1,135 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func exec(t *testing.T, stdin string, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	code = run(args, strings.NewReader(stdin), &out, &errOut)
+	return code, out.String(), errOut.String()
+}
+
+func writeTemp(t *testing.T, name, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestVersion(t *testing.T) {
+	code, out, _ := exec(t, "", "version")
+	if code != 0 || strings.TrimSpace(out) != "engo "+version {
+		t.Errorf("code %d out %q", code, out)
+	}
+}
+
+func TestUsage(t *testing.T) {
+	for _, args := range [][]string{nil, {"bogus"}} {
+		code, out, _ := exec(t, "", args...)
+		if code != 2 || !strings.Contains(out, "Usage:") || !strings.Contains(out, "engo run") {
+			t.Errorf("args %v: code %d out %q", args, code, out)
+		}
+	}
+}
+
+func TestRunFile(t *testing.T) {
+	path := writeTemp(t, "ok.eng", "define twice with n.\ngive back n times 2.\nend define.\nshow call twice with 21.\n")
+	code, out, errOut := exec(t, "", "run", path)
+	if code != 0 || out != "42\n" || errOut != "" {
+		t.Errorf("code %d out %q err %q", code, out, errOut)
+	}
+}
+
+func TestRunDefaultsToMainEng(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "main.eng"), []byte("show \"default\".\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	old, _ := os.Getwd()
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(old)
+	code, out, _ := exec(t, "", "run")
+	if code != 0 || out != "default\n" {
+		t.Errorf("code %d out %q", code, out)
+	}
+}
+
+func TestRunMissingFile(t *testing.T) {
+	code, _, errOut := exec(t, "", "run", filepath.Join(t.TempDir(), "nope.eng"))
+	if code != 1 || !strings.Contains(errOut, "Error reading") {
+		t.Errorf("code %d err %q", code, errOut)
+	}
+}
+
+func TestRunSyntaxError(t *testing.T) {
+	path := writeTemp(t, "bad.eng", "show 1 plus.\n")
+	code, out, errOut := exec(t, "", "run", path)
+	if code != 1 || out != "" || !strings.Contains(errOut, "line 1:") || !strings.Contains(errOut, "syntax error") {
+		t.Errorf("code %d out %q err %q", code, out, errOut)
+	}
+}
+
+func TestRunRuntimeErrorShowsTraceAndKeepsEarlierOutput(t *testing.T) {
+	path := writeTemp(t, "boom.eng", "define boom.\ngive back 1 divided by 0.\nend define.\nshow \"before\".\ncall boom.\n")
+	code, out, errOut := exec(t, "", "run", path)
+	if code != 1 || out != "before\n" {
+		t.Errorf("code %d out %q", code, out)
+	}
+	for _, want := range []string{"runtime error: division by zero", "line 2, in boom", "line 5, in the main program"} {
+		if !strings.Contains(errOut, want) {
+			t.Errorf("stderr missing %q:\n%s", want, errOut)
+		}
+	}
+}
+
+func TestRepl(t *testing.T) {
+	code, out, _ := exec(t, "show 1 plus 2.\nexit\n", "repl")
+	if code != 0 || !strings.Contains(out, "3\n") || !strings.Contains(out, "Goodbye!") {
+		t.Errorf("code %d out %q", code, out)
+	}
+}
+
+func TestBuildWritesIR(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "p.eng")
+	os.WriteFile(src, []byte("create variable named x set to 2 plus 3.\n"), 0o644)
+	old, _ := os.Getwd()
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(old)
+
+	code, out, errOut := exec(t, "", "build", src)
+	if code != 0 || !strings.Contains(out, "output.ll") || errOut != "" {
+		t.Fatalf("code %d out %q err %q", code, out, errOut)
+	}
+	ir, err := os.ReadFile(filepath.Join(dir, "output.ll"))
+	if err != nil || !strings.Contains(string(ir), "define dso_local i32 @main()") {
+		t.Errorf("IR: %v %q", err, ir)
+	}
+
+	// unsupported constructs are refused, never silently dropped
+	os.WriteFile(src, []byte("show 1.\n"), 0o644)
+	code, _, errOut = exec(t, "", "build", src)
+	if code != 1 || !strings.Contains(errOut, "does not support") {
+		t.Errorf("code %d err %q", code, errOut)
+	}
+	// syntax errors and missing files
+	os.WriteFile(src, []byte("show .\n"), 0o644)
+	if code, _, errOut = exec(t, "", "build", src); code != 1 || !strings.Contains(errOut, "syntax error") {
+		t.Errorf("code %d err %q", code, errOut)
+	}
+	if code, _, errOut = exec(t, "", "build", filepath.Join(dir, "missing.eng")); code != 1 || !strings.Contains(errOut, "Error reading") {
+		t.Errorf("code %d err %q", code, errOut)
+	}
+}
