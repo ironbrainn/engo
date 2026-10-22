@@ -2,9 +2,6 @@ package vm
 
 import "engo/internal/code"
 
-// Frame is one active call. The main program is frame 0 (fn == nil).
-// A function's locals live on the VM stack starting at basePointer; its
-// parameters are the first locals.
 type Frame struct {
 	fn           *code.Function
 	instructions code.Instruction
