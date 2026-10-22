@@ -242,8 +242,6 @@ func (p *Parser) endStatement() bool {
 	return false
 }
 
-// expectName consumes an identifier from the peek position, or records why it
-// couldn't (a reserved word, or something that isn't a name at all).
 func (p *Parser) expectName(what, after string) bool {
 	if p.expectPeek(token.IDENT) {
 		return true
@@ -270,8 +268,8 @@ func (p *Parser) parseVarDeclaration() ast.Statement {
 	stmt.Name = p.curToken.Literal
 
 	if p.peekToken.Type == token.ASSIGN {
-		p.nextToken() // ASSIGN
-		p.nextToken() // first token of the value
+		p.nextToken()
+		p.nextToken()
 		stmt.Value = p.parseExpression(precLowest)
 		if stmt.Value == nil {
 			p.panicModeRecovery()
@@ -287,8 +285,8 @@ func (p *Parser) parseVarDeclaration() ast.Statement {
 
 func (p *Parser) parseAssignment() ast.Statement {
 	stmt := &ast.AssignStatement{Token: p.curToken, Name: p.curToken.Literal}
-	p.nextToken() // ASSIGN
-	p.nextToken() // first token of the value
+	p.nextToken()
+	p.nextToken()
 
 	stmt.Value = p.parseExpression(precLowest)
 	if stmt.Value == nil {
