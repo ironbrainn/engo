@@ -81,8 +81,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 			}
 			c.storeSymbol(c.symbolTable.Define(node.Name))
 		} else {
-			// Declared but unassigned: reading it is an error until it is
-			// given a value. Clearing the slot makes loops start fresh.
 			c.clearSymbol(c.symbolTable.Define(node.Name))
 		}
 
@@ -109,7 +107,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		if err := c.Compile(node.Expression); err != nil {
 			return err
 		}
-		c.emit(code.OpPop) // a call used as a statement: drop its result
+		c.emit(code.OpPop)
 
 	case *ast.GiveBackStatement:
 		c.setLine(node.Token.Line)
@@ -200,7 +198,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 			return err
 		}
 		if node.Until {
-			// "repeat until X" keeps looping while X is NOT true.
 			c.emit(code.OpNot)
 		}
 		jumpIfFalsePos := c.emit(code.OpJumpIfFalse, 9999)
@@ -214,10 +211,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 	return nil
 }
 
-// compileProgram first declares every top-level function (so calls may appear
-// before the definition, and functions may call each other), then compiles
-// the statements in order. A function body sees the global variables declared
-// above it in the source.
 func (c *Compiler) compileProgram(program *ast.Program) error {
 	for _, stmt := range program.Statements {
 		if def, ok := stmt.(*ast.FunctionDefinition); ok {
@@ -255,7 +248,6 @@ func (c *Compiler) compileFunction(def *ast.FunctionDefinition) error {
 	}
 	fn := c.state.Functions[idx]
 
-	// Swap in a fresh code buffer and a table of locals for the body.
 	savedIns, savedLines, savedLine := c.instructions, c.lines, c.curLine
 	savedTable, savedIn := c.symbolTable, c.inFunction
 	defer func() {
@@ -278,7 +270,6 @@ func (c *Compiler) compileFunction(def *ast.FunctionDefinition) error {
 			}
 		}
 	}
-	// Falling off the end gives back nothing.
 	c.emit(code.OpNull)
 	c.emit(code.OpReturn)
 
@@ -320,7 +311,6 @@ func describeArity(fn *code.Function) string {
 func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 	switch node.Operator {
 	case "and":
-		// Short-circuit: the right side runs only if the left is truthy.
 		if err := c.Compile(node.Left); err != nil {
 			return err
 		}
@@ -339,8 +329,6 @@ func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 		return nil
 
 	case "or":
-		// Short-circuit: the right side runs only if the left is falsy.
-		// "jump if NOT x is false" == "jump if x is true".
 		if err := c.Compile(node.Left); err != nil {
 			return err
 		}
@@ -388,10 +376,10 @@ func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 		c.emit(code.OpGreaterThan)
 	case "<":
 		c.emit(code.OpLessThan)
-	case ">=": // a >= b  ==  not (a < b)
+	case ">=":
 		c.emit(code.OpLessThan)
 		c.emit(code.OpNot)
-	case "<=": // a <= b  ==  not (a > b)
+	case "<=":
 		c.emit(code.OpGreaterThan)
 		c.emit(code.OpNot)
 	default:
@@ -400,8 +388,6 @@ func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 	return nil
 }
 
-// compileBlock compiles statements in their own lexical scope. The scope is
-// always popped, even on error, so the symbol table stays consistent.
 func (c *Compiler) compileBlock(stmts []ast.Statement) error {
 	c.symbolTable.EnterBlock()
 	defer c.symbolTable.ExitBlock()
@@ -444,14 +430,12 @@ func (c *Compiler) addConstant(obj object.Object) int {
 	return len(c.state.Constants) - 1
 }
 
-// setLine records the source line that the next instructions come from.
 func (c *Compiler) setLine(line int) {
 	if line > 0 {
 		c.curLine = line
 	}
 }
 
-// checkOperands records an error instead of silently truncating a 16-bit operand.
 func (c *Compiler) checkOperands(op code.Opcode, operands []int) {
 	if c.err != nil {
 		return
