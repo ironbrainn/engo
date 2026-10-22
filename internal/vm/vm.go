@@ -1,4 +1,3 @@
-// Package vm executes Engo bytecode.
 package vm
 
 import (
@@ -12,20 +11,18 @@ import (
 )
 
 const (
-	StackSize   = 1 << 16 // slots for temporaries and every active call's locals
-	MaxFrames   = 10000   // deepest allowed nesting of calls
+	StackSize   = 1 << 16
+	MaxFrames   = 10000
 	GlobalsSize = code.MaxOperand + 1
 )
 
-// vmError is the only panic value the VM raises on purpose; Run converts it
-// into a normal error. Any other panic is a real bug and is re-raised.
 type vmError struct{ msg string }
 
 type VM struct {
 	constants []object.Object
 	varNames  []string
 	functions []*code.Function
-	lines     code.LineTable // line table of the main program
+	lines     code.LineTable
 	stack     []object.Object
 	sp        int
 	globals   []object.Object
@@ -33,11 +30,7 @@ type VM struct {
 	frames      []*Frame
 	framesIndex int
 
-	// Out is where `show` writes. Defaults to os.Stdout.
-	Out io.Writer
-
-	// MaxSteps, when > 0, stops a run after that many instructions with an
-	// error (a guard against infinite loops). 0 means unlimited.
+	Out      io.Writer
 	MaxSteps int64
 }
 
@@ -52,8 +45,6 @@ func New(bytecode *code.Bytecode) *VM {
 	return vm
 }
 
-// LoadProgram points the VM at new bytecode and resets execution state
-// (stack, frames) while keeping globals, so the REPL can run line after line.
 func (vm *VM) LoadProgram(bytecode *code.Bytecode) {
 	vm.constants = bytecode.Constants
 	vm.varNames = bytecode.VarNames
@@ -64,7 +55,6 @@ func (vm *VM) LoadProgram(bytecode *code.Bytecode) {
 	vm.sp = 0
 }
 
-// StackDepth reports how many values are on the stack (0 between runs).
 func (vm *VM) StackDepth() int { return vm.sp }
 
 func nameOf(names []string, slot int) string {
@@ -74,7 +64,6 @@ func nameOf(names []string, slot int) string {
 	return fmt.Sprintf("#%d", slot)
 }
 
-// fail builds a RuntimeError carrying the current call stack.
 func (vm *VM) fail(format string, args ...interface{}) error {
 	e := &RuntimeError{Message: fmt.Sprintf(format, args...)}
 	for i := vm.framesIndex - 1; i >= 0; i-- {
@@ -111,7 +100,7 @@ func (vm *VM) Run() (err error) {
 
 		if frame.ip >= len(ins)-1 {
 			if vm.framesIndex == 1 {
-				return nil // the main program finished
+				return nil
 			}
 			return vm.fail("a function ended without giving back a value (compiler bug)")
 		}
@@ -199,7 +188,6 @@ func (vm *VM) Run() (err error) {
 			if base+fn.NumLocals > StackSize {
 				return vm.fail("out of room for variables; calls are nested too deeply")
 			}
-			// Arguments already sit in the first local slots; the rest start unassigned.
 			for i := vm.sp; i < base+fn.NumLocals; i++ {
 				vm.stack[i] = nil
 			}
@@ -209,7 +197,7 @@ func (vm *VM) Run() (err error) {
 
 		case code.OpReturn:
 			result := vm.pop()
-			vm.sp = frame.basePointer // drop the call's locals and arguments
+			vm.sp = frame.basePointer
 			vm.framesIndex--
 			vm.push(result)
 
