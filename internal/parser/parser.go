@@ -452,9 +452,6 @@ func (p *Parser) parseIfCondition() ast.Statement {
 	return chain
 }
 
-// parseIfChain parses "check if ..." (or "otherwise check if ...") plus any
-// following otherwise-branches, and returns with curToken on the closer. The
-// whole chain shares one closing sentence, which the caller consumes.
 func (p *Parser) parseIfChain() *ast.IfConditionNode {
 	stmt := &ast.IfConditionNode{Token: p.curToken}
 	p.nextToken()
