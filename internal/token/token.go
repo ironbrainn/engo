@@ -1,4 +1,3 @@
-// Package token defines Engo's lexical tokens and its keyword phrases.
 package token
 
 import "strings"
@@ -6,37 +5,31 @@ import "strings"
 type Type string
 
 const (
-	ILLEGAL   Type = "ILLEGAL"
-	EOF       Type = "EOF"
-	DELIMITER Type = "DELIMITER"
-
-	// statements
-	CREATE_VAR   Type = "CREATE_VAR"
-	IF_CONDITION Type = "IF_CONDITION" // "check if"
-	ELSE_IF      Type = "ELSE_IF"      // "otherwise check if"
-	ELSE         Type = "ELSE"         // "otherwise"
-	LOOP_START   Type = "LOOP_START"   // "repeat while": runs while the condition is true
-	LOOP_UNTIL   Type = "LOOP_UNTIL"   // "repeat until": runs until the condition becomes true
-	END_BLOCK    Type = "END_BLOCK"    // "stop here": closes any block
-	END_CHECK    Type = "END_CHECK"
-	END_REPEAT   Type = "END_REPEAT"
-	SHOW         Type = "SHOW"
-	ASSIGN       Type = "ASSIGN"
-	DEFINE       Type = "DEFINE"     // "define": starts a function
-	END_DEFINE   Type = "END_DEFINE" // "end define"
-	GIVE_BACK    Type = "GIVE_BACK"  // "give back": returns from a function
-	CALL         Type = "CALL"       // "call": calls a function
-
-	// literals and names
-	IDENT   Type = "IDENT"
-	NUMBER  Type = "NUMBER" // whole number
-	FLOAT   Type = "FLOAT"  // decimal number
-	STRING  Type = "STRING"
-	TRUE    Type = "TRUE"
-	FALSE   Type = "FALSE"
-	NOTHING Type = "NOTHING"
-
-	// operators
+	ILLEGAL       Type = "ILLEGAL"
+	EOF           Type = "EOF"
+	DELIMITER     Type = "DELIMITER"
+	CREATE_VAR    Type = "CREATE_VAR"
+	IF_CONDITION  Type = "IF_CONDITION"
+	ELSE_IF       Type = "ELSE_IF"
+	ELSE          Type = "ELSE"
+	LOOP_START    Type = "LOOP_START"
+	LOOP_UNTIL    Type = "LOOP_UNTIL"
+	END_BLOCK     Type = "END_BLOCK"
+	END_CHECK     Type = "END_CHECK"
+	END_REPEAT    Type = "END_REPEAT"
+	SHOW          Type = "SHOW"
+	ASSIGN        Type = "ASSIGN"
+	DEFINE        Type = "DEFINE"
+	END_DEFINE    Type = "END_DEFINE"
+	GIVE_BACK     Type = "GIVE_BACK"
+	CALL          Type = "CALL"
+	IDENT         Type = "IDENT"
+	NUMBER        Type = "NUMBER"
+	FLOAT         Type = "FLOAT"
+	STRING        Type = "STRING"
+	TRUE          Type = "TRUE"
+	FALSE         Type = "FALSE"
+	NOTHING       Type = "NOTHING"
 	PLUS          Type = "PLUS"
 	MINUS         Type = "MINUS"
 	MULTIPLY      Type = "MULTIPLY"
@@ -51,13 +44,10 @@ const (
 	AND           Type = "AND"
 	OR            Type = "OR"
 	NOT           Type = "NOT"
-
-	LPAREN Type = "LPAREN"
-	RPAREN Type = "RPAREN"
+	LPAREN        Type = "LPAREN"
+	RPAREN        Type = "RPAREN"
 )
 
-// Token carries its source position (1-based line and column) so every later
-// stage can report errors that point at the exact spot.
 type Token struct {
 	Type    Type
 	Literal string
@@ -65,8 +55,6 @@ type Token struct {
 	Col     int
 }
 
-// Phrases maps every keyword phrase (lowercase, single-spaced) to its token
-// type. Multi-word phrases tolerate any run of spaces/tabs between words.
 var Phrases = map[string]Type{
 	"create variable":    CREATE_VAR,
 	"make dynamic field": CREATE_VAR,
@@ -122,7 +110,6 @@ var Phrases = map[string]Type{
 	"nothing": NOTHING,
 }
 
-// IsKeyword reports whether text (one word, any case) is a reserved word.
 func IsKeyword(text string) bool {
 	_, ok := Phrases[strings.ToLower(text)]
 	return ok
