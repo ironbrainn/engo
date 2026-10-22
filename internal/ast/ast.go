@@ -166,10 +166,9 @@ func (f *FunctionDefinition) String() string {
 	return out.String()
 }
 
-// GiveBackStatement returns from a function: "give back x." or "give back."
 type GiveBackStatement struct {
 	Token token.Token
-	Value Expression // nil means "give back nothing"
+	Value Expression
 }
 
 func (g *GiveBackStatement) statementNode()       {}
