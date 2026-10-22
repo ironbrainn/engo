@@ -14,7 +14,7 @@ func TestArith(t *testing.T) {
 		name string
 		op   string
 		l, r Object
-		want string // Inspect() of the result
+		want string
 	}{
 		{"int add", "+", I(2), I(3), "5"},
 		{"int sub", "-", I(2), I(3), "-1"},
@@ -72,7 +72,6 @@ func TestArithErrors(t *testing.T) {
 		})
 	}
 
-	// type errors
 	for _, tc := range []struct {
 		op   string
 		l, r Object
