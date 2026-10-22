@@ -514,8 +514,6 @@ func (p *Parser) parseBlock(opener token.Token, closer token.Type, extra ...toke
 		t := p.curToken.Type
 		switch {
 		case t == token.EOF:
-			// Unfinished input (the REPL should ask for more lines) only if
-			// nothing else has already gone wrong; a real error comes first.
 			if len(p.Errors) == 0 {
 				p.Incomplete = true
 			}
