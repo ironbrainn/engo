@@ -16,13 +16,9 @@ type Symbol struct {
 type SymbolTable struct {
 	Outer          *SymbolTable
 	store          map[string]Symbol
-	names          []string // names[i] is the source name of slot i
+	names          []string
 	numDefinitions int
-
-	// blocks tracks lexical block scopes (if/repeat bodies). Each entry maps
-	// a name declared in that block to the symbol it shadowed (nil = none),
-	// so ExitBlock can restore the previous meaning. Slots are never reused.
-	blocks []map[string]*Symbol
+	blocks         []map[string]*Symbol
 }
 
 func NewSymbolTable() *SymbolTable {
@@ -54,8 +50,6 @@ func (s *SymbolTable) ExitBlock() {
 	}
 }
 
-// IsDeclaredInCurrentScope reports whether name was already declared in the
-// innermost scope (a redeclaration there is an error; shadowing is not).
 func (s *SymbolTable) IsDeclaredInCurrentScope(name string) bool {
 	if n := len(s.blocks); n > 0 {
 		_, ok := s.blocks[n-1][name]
@@ -100,15 +94,12 @@ func (s *SymbolTable) Resolve(name string) (Symbol, bool) {
 
 func (s *SymbolTable) TotalDefinitions() int { return s.numDefinitions }
 
-// Names returns a copy of the slot-index -> source-name table.
 func (s *SymbolTable) Names() []string {
 	out := make([]string, len(s.names))
 	copy(out, s.names)
 	return out
 }
 
-// Clone returns an independent copy, so a compile that fails can be thrown
-// away without leaving half-defined names behind (the REPL relies on this).
 func (s *SymbolTable) Clone() *SymbolTable {
 	c := &SymbolTable{
 		Outer:          s.Outer,
