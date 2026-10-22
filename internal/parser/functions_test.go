@@ -27,8 +27,6 @@ func TestFunctionShapes(t *testing.T) {
 		{"create variable named r set to call f with 1.", "create variable r set to (call f with 1)."},
 		{"x is now call f.", "x is now (call f)."},
 		{"check if call f with 1.\nshow 1.\nend check.", "check if ((call f with 1)) then { show 1. }"},
-
-		// 'with' is only special right after a function name
 		{"create variable named with set to 1.\nshow with.", "create variable with set to 1.show with."},
 	}
 	for _, tc := range tests {
@@ -89,8 +87,6 @@ func TestFunctionErrors(t *testing.T) {
 	}
 }
 
-// A misplaced definition is parsed in full and then dropped, so it reports
-// exactly one error instead of cascading into confusing follow-ups.
 func TestMisplacedDefinitionDoesNotCascade(t *testing.T) {
 	p, prog := parse("repeat while true.\ndefine f with a.\nshow a.\nend define.\nshow 1.\nend repeat.\nshow 2.")
 	if len(p.Errors) != 1 {
@@ -123,7 +119,6 @@ func TestNestingLimits(t *testing.T) {
 		t.Errorf("deep call nesting: want an error")
 	}
 
-	// reasonable depth is fine
 	ok := "show " + strings.Repeat("(", 300) + "1" + strings.Repeat(")", 300) + "."
 	if p, _ := parse(ok); len(p.Errors) > 0 {
 		t.Errorf("300 levels should parse: %v", p.Errors)
@@ -144,8 +139,6 @@ func TestErrorCountIsCapped(t *testing.T) {
 	}
 }
 
-// An earlier real error must not be masked as "just unfinished": the REPL
-// would otherwise wait for more input instead of reporting it.
 func TestIncompleteOnlyWhenNothingElseIsWrong(t *testing.T) {
 	tests := []struct {
 		src        string
