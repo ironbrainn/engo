@@ -10,8 +10,6 @@ import (
 	"engo/internal/vm"
 )
 
-// Every program here must give identical output on the bytecode VM and on
-// the independent tree-walking evaluator.
 func TestFunctionsAgreeAcrossEngines(t *testing.T) {
 	tests := []struct{ name, src, want string }{
 		{"add", `
@@ -279,8 +277,6 @@ func TestFunctionProgramsThatMustFailInBothEngines(t *testing.T) {
 	}
 }
 
-// Misplaced definitions and 'give back' are caught by the parser, so both
-// engines refuse them identically.
 func TestMisplacedFunctionSyntaxFailsInBothEngines(t *testing.T) {
 	for _, src := range []string{
 		"give back 1.",
@@ -296,24 +292,18 @@ func TestMisplacedFunctionSyntaxFailsInBothEngines(t *testing.T) {
 	}
 }
 
-// A function sees global variables declared ABOVE it in the source. The
-// compiler enforces that statically; the tree-walker (which resolves names at
-// run time) would let it slide, so this one is checked on the VM only.
 func TestFunctionCannotUseGlobalDeclaredBelowIt(t *testing.T) {
 	src := "define f.\ngive back later.\nend define.\ncreate variable named later set to 1.\nshow call f."
 	_, err := runVM(src)
 	if err == nil || !strings.Contains(err.Error(), "undefined variable 'later'") {
 		t.Errorf("got %v", err)
 	}
-	// ...and used above its declaration at run time, it is a clear error too.
 	src = "create variable named later.\ndefine f.\ngive back later.\nend define.\nshow call f."
 	_, err = runVM(src)
 	if err == nil || !strings.Contains(err.Error(), "'later' has no value yet") {
 		t.Errorf("got %v", err)
 	}
 }
-
-// ---------- runtime errors name the line and the call chain ----------
 
 func TestRuntimeErrorsCarryAStackTrace(t *testing.T) {
 	src := `define divide with a and b.
@@ -389,8 +379,6 @@ func TestStepLimitAppliesInsideFunctions(t *testing.T) {
 	}
 }
 
-// ---------- the same sources through the unlimited public entry point ----------
-
 func TestRunSourceWithoutLimit(t *testing.T) {
 	var buf bytes.Buffer
 	if err := pipeline.RunSource("define f.\ngive back 41 plus 1.\nend define.\nshow call f.", &buf); err != nil || buf.String() != "42\n" {
@@ -420,8 +408,6 @@ func TestOptimizerFoldsInsideFunctions(t *testing.T) {
 	}
 }
 
-// A call used as a statement must discard its result. If it didn't, a loop
-// making many calls would slowly fill the stack and finally overflow it.
 func TestCallStatementsLeaveTheStackBalanced(t *testing.T) {
 	src := `define f with n.
     give back n.
@@ -448,8 +434,6 @@ show i.`
 	}
 }
 
-// Returning must drop the callee's locals; deep recursion with many locals
-// per call would otherwise exhaust the stack long before the call limit.
 func TestReturnReleasesLocals(t *testing.T) {
 	src := `define burn with n.
     create variable named a set to n.
