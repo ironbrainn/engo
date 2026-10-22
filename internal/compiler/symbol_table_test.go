@@ -79,7 +79,6 @@ func TestEnclosedTableResolution(t *testing.T) {
 	if _, ok := global.Resolve("l"); ok {
 		t.Error("globals must not see locals")
 	}
-	// a local with the same name shadows the global
 	shadow := local.Define("g")
 	if got, _ := local.Resolve("g"); got != shadow || shadow.Scope != LocalScope {
 		t.Errorf("shadow: %+v", got)
@@ -112,8 +111,6 @@ func TestNamesAndClone(t *testing.T) {
 	if _, ok := tbl.Resolve("c"); ok {
 		t.Error("clone leaked into the original")
 	}
-
-	// cloning in the middle of a block keeps the block bookkeeping
 	mid := NewSymbolTable()
 	mid.Define("x")
 	mid.EnterBlock()
