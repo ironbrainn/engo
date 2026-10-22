@@ -7,10 +7,6 @@ import (
 	"strings"
 )
 
-// Every engine (VM, tree-walker, optimizer) calls these functions, so the
-// language's arithmetic and comparison semantics exist in exactly one place.
-// Errors carry no "runtime error:" prefix; callers add their own context.
-
 var (
 	ErrDivideByZero = errors.New("division by zero is prohibited")
 	ErrOverflow     = errors.New("number too large")
