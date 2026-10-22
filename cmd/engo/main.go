@@ -1,4 +1,3 @@
-// Command engo runs, explores and builds Engo programs.
 package main
 
 import (
