@@ -76,8 +76,6 @@ func FromBool(b bool) *Boolean {
 	return False
 }
 
-// Display is what `show` prints and what text-concatenation uses: text
-// appears raw (no quotes); everything else uses Inspect.
 func Display(o Object) string {
 	if s, ok := o.(*String); ok {
 		return s.Value
@@ -85,8 +83,6 @@ func Display(o Object) string {
 	return o.Inspect()
 }
 
-// IsTruthy is the one definition of truthiness shared by every engine:
-// nothing, false, 0, 0.0 and "" are false; everything else is true.
 func IsTruthy(o Object) bool {
 	switch v := o.(type) {
 	case nil:
@@ -105,7 +101,6 @@ func IsTruthy(o Object) bool {
 	return true
 }
 
-// TypeName is the user-facing name of a value's type, used in error messages.
 func TypeName(o Object) string {
 	switch o.(type) {
 	case *Integer, *Float:
