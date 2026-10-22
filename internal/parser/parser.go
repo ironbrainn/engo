@@ -497,10 +497,6 @@ func (p *Parser) parseIfChain() *ast.IfConditionNode {
 	return stmt
 }
 
-// parseBlock parses statements until the block's closer (or one of the extra
-// stop tokens). "stop here" closes any block. On success curToken is the token
-// that stopped the block. A closer of the wrong kind or a missing closer is
-// reported against the token that opened the block.
 func (p *Parser) parseBlock(opener token.Token, closer token.Type, extra ...token.Type) ([]ast.Statement, bool) {
 	body := []ast.Statement{}
 	if !p.enter() {
