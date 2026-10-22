@@ -1,4 +1,3 @@
-// Package code defines Engo's bytecode: opcodes, encoding and disassembly.
 package code
 
 import (
@@ -16,10 +15,10 @@ const (
 	OpConstant Opcode = iota
 	OpTrue
 	OpFalse
-	OpNull // pushes `nothing`
+	OpNull
 	OpSetVar
 	OpGetVar
-	OpClearVar // marks a variable as unassigned
+	OpClearVar
 	OpAdd
 	OpSub
 	OpMul
@@ -34,14 +33,13 @@ const (
 	OpJump
 	OpPop
 	OpPrint
-	OpGetLocal   // push the local variable in slot N of the current call
-	OpSetLocal   // pop into local slot N
-	OpClearLocal // mark local slot N as unassigned
-	OpCall       // call function N; its arguments are already on the stack
-	OpReturn     // pop the result, discard the call's frame, push the result
+	OpGetLocal
+	OpSetLocal
+	OpClearLocal
+	OpCall
+	OpReturn
 )
 
-// MaxOperand is the largest value a 2-byte operand can hold.
 const MaxOperand = 0xFFFF
 
 type Definition struct {
@@ -78,17 +76,13 @@ var definitions = map[Opcode]*Definition{
 	OpReturn:      {"OpReturn", []int{}},
 }
 
-// LineEntry says: instructions from Offset onward come from source line Line.
 type LineEntry struct {
 	Offset int
 	Line   int
 }
 
-// LineTable maps instruction offsets back to source lines (for runtime errors
-// and stack traces). Entries are ordered by offset.
 type LineTable []LineEntry
 
-// LineAt returns the source line of the instruction at offset, or 0 if unknown.
 func (t LineTable) LineAt(offset int) int {
 	i := sort.Search(len(t), func(i int) bool { return t[i].Offset > offset })
 	if i == 0 {
@@ -97,29 +91,25 @@ func (t LineTable) LineAt(offset int) int {
 	return t[i-1].Line
 }
 
-// Function is a compiled Engo function. Parameters are its first locals.
 type Function struct {
 	Name         string
 	Params       []string
-	NumLocals    int      // parameters + every local variable the body declares
-	LocalNames   []string // LocalNames[i] is the source name of local slot i
+	NumLocals    int
+	LocalNames   []string
 	Instructions Instruction
 	Lines        LineTable
 }
 
-// Bytecode is a compiled program.
 type Bytecode struct {
 	Instructions Instruction
 	Constants    []object.Object
-	// VarNames[i] is the source name of global variable slot i (for error messages).
-	VarNames  []string
-	Functions []*Function
-	Lines     LineTable
+	VarNames     []string
+	Functions    []*Function
+	Lines        LineTable
 }
 
 type Instruction []byte
 
-// Lookup returns the definition of an opcode byte.
 func Lookup(op byte) (*Definition, error) {
 	def, ok := definitions[Opcode(op)]
 	if !ok {
@@ -128,7 +118,6 @@ func Lookup(op byte) (*Definition, error) {
 	return def, nil
 }
 
-// DefinitionOf returns the definition for op, or nil if it is undefined.
 func DefinitionOf(op Opcode) *Definition { return definitions[op] }
 
 func Make(op Opcode, operands ...int) Instruction {
@@ -160,8 +149,6 @@ func Make(op Opcode, operands ...int) Instruction {
 	return instruction
 }
 
-// String disassembles the instructions. It stops at the first malformed
-// instruction instead of looping forever.
 func (ins Instruction) String() string {
 	var out bytes.Buffer
 
