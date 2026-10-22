@@ -1,4 +1,3 @@
-// Package repl implements the interactive shell.
 package repl
 
 import (
@@ -18,8 +17,6 @@ import (
 const prompt = "engo> "
 const continuePrompt = "  ... "
 
-// Start runs the REPL, reading from in and writing to out. Variables and
-// functions persist from line to line.
 func Start(in io.Reader, out io.Writer) {
 	scanner := bufio.NewScanner(in)
 	state := compiler.NewState()
@@ -68,7 +65,7 @@ func Start(in io.Reader, out io.Writer) {
 		program := p.ParseProgram()
 
 		if p.Incomplete {
-			continue // unfinished block: read another line
+			continue
 		}
 		buf.Reset()
 
@@ -80,9 +77,6 @@ func Start(in io.Reader, out io.Writer) {
 		}
 
 		program = optimizer.New().Optimize(program)
-
-		// Compile into a copy: if anything fails, nothing from this line
-		// (variables, functions) is left behind.
 		next := state.Clone()
 		c := compiler.NewWithState(next)
 		if err := c.Compile(program); err != nil {
