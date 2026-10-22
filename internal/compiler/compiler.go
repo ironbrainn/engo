@@ -1,4 +1,3 @@
-// Package compiler turns an AST into bytecode.
 package compiler
 
 import (
@@ -11,9 +10,6 @@ import (
 	"engo/internal/token"
 )
 
-// State is everything a compile adds to and reads from the program so far:
-// global variables, constants and declared functions. The REPL keeps one
-// State across lines; Clone lets a failed compile be thrown away cleanly.
 type State struct {
 	Symbols   *SymbolTable
 	Constants []object.Object
@@ -29,7 +25,6 @@ func NewState() *State {
 	}
 }
 
-// Clone returns an independent copy of the state.
 func (s *State) Clone() *State {
 	c := &State{
 		Symbols:   s.Symbols.Clone(),
@@ -48,14 +43,13 @@ type Compiler struct {
 	instructions code.Instruction
 	lines        code.LineTable
 	curLine      int
-	symbolTable  *SymbolTable // the table in effect: global, or a function's locals
+	symbolTable  *SymbolTable
 	inFunction   bool
-	err          error // first limit error (operand too large); reported by Compile(*Program)
+	err          error
 }
 
 func New() *Compiler { return NewWithState(NewState()) }
 
-// NewWithState compiles into (and mutates) the given state.
 func NewWithState(state *State) *Compiler {
 	return &Compiler{
 		state:        state,
@@ -81,9 +75,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 		if c.symbolTable.IsDeclaredInCurrentScope(node.Name) {
 			return posErr(node.Token, "'%s' already exists; to change it write: %s is now <value>.", node.Name, node.Name)
 		}
-
-		// Compile the value BEFORE defining the name, so a variable can't
-		// read itself in its own initializer.
 		if node.Value != nil {
 			if err := c.Compile(node.Value); err != nil {
 				return err
