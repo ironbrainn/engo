@@ -672,7 +672,7 @@ func (p *Parser) parseCallExpression() ast.Expression {
 	call.Name = p.curToken.Literal
 
 	if p.peekIsWith() {
-		p.nextToken() // 'with'
+		p.nextToken()
 		for {
 			p.nextToken()
 			arg := p.parseExpression(precAnd)
@@ -683,7 +683,7 @@ func (p *Parser) parseCallExpression() ast.Expression {
 			if p.peekToken.Type != token.AND {
 				break
 			}
-			p.nextToken() // 'and'
+			p.nextToken()
 		}
 	}
 	return call
