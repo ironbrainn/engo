@@ -118,13 +118,11 @@ func TestBuildWritesIR(t *testing.T) {
 		t.Errorf("IR: %v %q", err, ir)
 	}
 
-	// unsupported constructs are refused, never silently dropped
 	os.WriteFile(src, []byte("show 1.\n"), 0o644)
 	code, _, errOut = exec(t, "", "build", src)
 	if code != 1 || !strings.Contains(errOut, "does not support") {
 		t.Errorf("code %d err %q", code, errOut)
 	}
-	// syntax errors and missing files
 	os.WriteFile(src, []byte("show .\n"), 0o644)
 	if code, _, errOut = exec(t, "", "build", src); code != 1 || !strings.Contains(errOut, "syntax error") {
 		t.Errorf("code %d err %q", code, errOut)
