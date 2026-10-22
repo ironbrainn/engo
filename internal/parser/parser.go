@@ -1,4 +1,3 @@
-// Package parser turns tokens into an AST using a Pratt parser.
 package parser
 
 import (
@@ -11,14 +10,11 @@ import (
 	"engo/internal/token"
 )
 
-// Limits that keep hostile or runaway input from crashing the parser.
 const (
-	maxNesting = 1000 // deepest allowed nesting of blocks and expressions
-	maxErrors  = 50   // stop collecting errors after this many
+	maxNesting = 1000
+	maxErrors  = 50
 )
 
-// Binding powers, lowest to highest. `not` sits between `and` and the
-// comparisons, so "not x equals 5" means "not (x equals 5)".
 const (
 	_ int = iota
 	precLowest
@@ -48,7 +44,6 @@ var precedences = map[token.Type]int{
 	token.MODULO:        precProduct,
 }
 
-// operators maps an operator token to its canonical spelling in the AST.
 var operators = map[token.Type]string{
 	token.OR:            "or",
 	token.AND:           "and",
@@ -66,20 +61,16 @@ var operators = map[token.Type]string{
 }
 
 type Parser struct {
-	l         *lexer.Lexer
-	curToken  token.Token
-	peekToken token.Token
-	Errors    []string
-
-	// Incomplete is true when the input ended inside an unclosed block and
-	// nothing else was wrong. The REPL uses it to ask for more lines instead
-	// of reporting an error.
+	l          *lexer.Lexer
+	curToken   token.Token
+	peekToken  token.Token
+	Errors     []string
 	Incomplete bool
 
-	depth           int // current nesting of blocks + expressions
+	depth           int
 	nestingReported bool
-	blockDepth      int // how many blocks we are inside (0 = top level)
-	funcDepth       int // how many function bodies we are inside
+	blockDepth      int
+	funcDepth       int
 
 	prefixParseFns map[token.Type]func() ast.Expression
 	infixParseFns  map[token.Type]func(ast.Expression) ast.Expression
@@ -114,8 +105,6 @@ func New(l *lexer.Lexer) *Parser {
 	return p
 }
 
-// errorAt records an error that points at a source position. After maxErrors
-// it records one final note and ignores the rest.
 func (p *Parser) errorAt(tok token.Token, format string, args ...interface{}) {
 	if len(p.Errors) > maxErrors {
 		return
@@ -127,7 +116,6 @@ func (p *Parser) errorAt(tok token.Token, format string, args ...interface{}) {
 	p.Errors = append(p.Errors, fmt.Sprintf("line %d:%d: %s", tok.Line, tok.Col, fmt.Sprintf(format, args...)))
 }
 
-// describe renders a token for use inside an error message.
 func describe(t token.Token) string {
 	switch {
 	case t.Type == token.EOF:
