@@ -174,8 +174,6 @@ func (p *Parser) enter() bool {
 
 func (p *Parser) leave() { p.depth-- }
 
-// Invariant: every parseXxx statement function returns with curToken on the
-// LAST token of the statement (its terminating delimiter, or EOF).
 func (p *Parser) ParseProgram() *ast.Program {
 	program := &ast.Program{}
 	program.Statements = []ast.Statement{}
@@ -230,8 +228,6 @@ func (p *Parser) parseStatement() ast.Statement {
 	}
 }
 
-// endStatement requires the statement to end here (delimiter or EOF) and
-// leaves curToken on that delimiter. Trailing junk is an error, not ignored.
 func (p *Parser) endStatement() bool {
 	if p.peekToken.Type == token.DELIMITER || p.peekToken.Type == token.EOF {
 		p.nextToken()
