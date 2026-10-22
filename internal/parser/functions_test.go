@@ -145,10 +145,10 @@ func TestIncompleteOnlyWhenNothingElseIsWrong(t *testing.T) {
 		incomplete bool
 	}{
 		{"define f.\nshow 1.", true},
-		{"repeat while true.\ncheck if true.\nshow 1.", true}, // two unclosed blocks, nothing else wrong
-		{"define f.\ncheck if true.\nend define.", false},     // mismatched closer, then EOF
-		{"show .\ncheck if true.\nshow 1.", false},            // earlier error, then unfinished block
-		{"check if true.\nshow 1.\nend repeat.", false},       // plain mismatch
+		{"repeat while true.\ncheck if true.\nshow 1.", true},
+		{"define f.\ncheck if true.\nend define.", false},
+		{"show .\ncheck if true.\nshow 1.", false},
+		{"check if true.\nshow 1.\nend repeat.", false},
 	}
 	for _, tc := range tests {
 		p, _ := parse(tc.src)
