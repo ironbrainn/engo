@@ -1,5 +1,3 @@
-// Package object defines Engo's runtime values and the single, shared
-// implementation of its operators (see ops.go).
 package object
 
 import (
