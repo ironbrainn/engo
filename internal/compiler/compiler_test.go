@@ -47,15 +47,15 @@ end define.`)
 	if fn.Name != "f" || len(fn.Params) != 1 {
 		t.Errorf("function = %+v", fn)
 	}
-	// slots: a, b (block local), c — blocks never reuse slots
+
 	if fn.NumLocals != 3 || strings.Join(fn.LocalNames, ",") != "a,b,c" {
 		t.Errorf("locals = %d %v", fn.NumLocals, fn.LocalNames)
 	}
-	// a definition compiles into its own code, not into the main program
+
 	if len(bc.Instructions) != 0 {
 		t.Errorf("main program should be empty, got:\n%s", bc.Instructions)
 	}
-	// the body always ends by giving back something
+
 	ins := fn.Instructions.String()
 	if !strings.HasSuffix(ins, "OpNull\n"+lastLine(ins)) && !strings.Contains(ins, "OpReturn") {
 		t.Errorf("function should end with a return:\n%s", ins)
@@ -157,7 +157,7 @@ func TestStateCloneIsolatesFailedCompiles(t *testing.T) {
 	if _, ok := base.funcIndex["g"]; ok {
 		t.Error("clone leaked a function into the original")
 	}
-	// a failed compile into a clone leaves the original usable
+
 	failing := base.Clone()
 	if _, err := compileWith(t, failing, "define h.\nshow nope.\nend define."); err == nil {
 		t.Fatal("expected a compile error")
