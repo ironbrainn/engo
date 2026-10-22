@@ -535,9 +535,6 @@ func (p *Parser) parseBlock(opener token.Token, closer token.Type, extra ...toke
 		if s != nil {
 			body = append(body, s)
 		} else if isCloser(p.curToken.Type) {
-			// A nested block stopped on a closer it couldn't use. It may well
-			// belong to THIS block, so look at it again instead of skipping it;
-			// that way one mistake produces one error, not a cascade.
 			continue
 		}
 		p.nextToken()
@@ -626,7 +623,6 @@ func (p *Parser) parseNothingLiteral() ast.Expression {
 	return &ast.NothingLiteral{Token: p.curToken}
 }
 
-// parsePrefixExpression handles unary minus and `not`.
 func (p *Parser) parsePrefixExpression() ast.Expression {
 	expr := &ast.PrefixExpression{Token: p.curToken}
 	prec := precPrefix
