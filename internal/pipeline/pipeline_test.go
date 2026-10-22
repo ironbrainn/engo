@@ -17,10 +17,6 @@ import (
 	"engo/internal/vm"
 )
 
-// ---------- helpers ----------
-
-// testStepLimit keeps a buggy loop from hanging or exhausting memory: the
-// test fails with a clear error instead.
 const testStepLimit = 5_000_000
 
 func runVM(src string) (string, error) {
@@ -29,8 +25,6 @@ func runVM(src string) (string, error) {
 	return buf.String(), err
 }
 
-// runEval executes the UNOPTIMIZED AST with the tree-walker, so comparing it
-// with the VM also proves the optimizer preserves behavior.
 func runEval(src string) (string, error) {
 	p := parser.New(lexer.New(src))
 	program := p.ParseProgram()
@@ -46,8 +40,6 @@ func runEval(src string) (string, error) {
 	}
 	return buf.String(), nil
 }
-
-// ---------- both engines must agree on every program ----------
 
 func TestProgramsAgreeAcrossEngines(t *testing.T) {
 	tests := []struct{ name, src, want string }{
@@ -95,8 +87,6 @@ func TestProgramsAgreeAcrossEngines(t *testing.T) {
 		{"cross-type equality is false", "show 1 equals \"1\".", "false\n"},
 		{"nothing literal", "show nothing.", "nothing\n"},
 		{"nothing equals nothing", "show nothing equals nothing.", "true\n"},
-
-		// short-circuit: the right side must NOT run (it would divide by zero)
 		{"and short-circuits", "show false and 1 divided by 0.", "false\n"},
 		{"or short-circuits", "show true or 1 divided by 0.", "true\n"},
 		{"and evaluates right when needed", "show true and 2 is greater than 1.", "true\n"},
@@ -175,8 +165,6 @@ func TestProgramsThatMustFailInBothEngines(t *testing.T) {
 		})
 	}
 }
-
-// Output printed before a runtime error must still appear (and match).
 func TestOutputBeforeRuntimeError(t *testing.T) {
 	src := "show 1.\nshow 2.\nshow 1 divided by 0.\nshow 3."
 	vmOut, vmErr := runVM(src)
@@ -188,8 +176,6 @@ func TestOutputBeforeRuntimeError(t *testing.T) {
 		t.Errorf("VM %q, Eval %q; want \"1\\n2\\n\" from both", vmOut, evOut)
 	}
 }
-
-// ---------- the example programs double as golden tests ----------
 
 func TestExamplesMatchGoldenOutput(t *testing.T) {
 	files, err := filepath.Glob("../../examples/*.eng")
@@ -225,8 +211,6 @@ func TestExamplesMatchGoldenOutput(t *testing.T) {
 	}
 }
 
-// ---------- error positions ----------
-
 func TestErrorsCarryPositions(t *testing.T) {
 	_, err := pipeline.CompileSource("create variable named x set to 1.\nshow y.")
 	if err == nil || !strings.Contains(err.Error(), "line 2:6") {
@@ -242,10 +226,8 @@ func TestErrorsCarryPositions(t *testing.T) {
 	}
 }
 
-// ---------- limits and robustness ----------
-
 func TestProgramTooLargeIsAnErrorNotCorruption(t *testing.T) {
-	src := strings.Repeat("show 1.\n", 70000) // 70k constants > 16-bit operand
+	src := strings.Repeat("show 1.\n", 70000)
 	_, err := pipeline.CompileSource(src)
 	if err == nil || !strings.Contains(err.Error(), "too large") {
 		t.Fatalf("expected a 'program too large' error, got %v", err)
@@ -295,14 +277,11 @@ func TestStepLimitStopsInfiniteLoops(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "10000 steps") {
 		t.Errorf("expected a step-limit error, got %v", err)
 	}
-	// and a normal program under the limit is unaffected
 	buf.Reset()
 	if err := pipeline.RunSourceWithLimit("show 1.", &buf, 10000); err != nil || buf.String() != "1\n" {
 		t.Errorf("out %q err %v", buf.String(), err)
 	}
 }
-
-// ---------- optimizer ----------
 
 func parseOptimized(t *testing.T, src string) string {
 	t.Helper()
@@ -326,7 +305,6 @@ func TestOptimizerFolds(t *testing.T) {
 		{"show 1 plus 2.5.", "show 3.5."},
 		{"show (1 plus 2) times 3.", "show 9."},
 		{"x is now 2 times 3.", "x is now 6."},
-		// left alone: not constant, would fail at runtime, or non-numeric
 		{"show x plus 1.", "show (x + 1)."},
 		{"show 1 divided by 0.", "show (1 / 0)."},
 		{"show 9223372036854775807 plus 1.", "show (9223372036854775807 + 1)."},
@@ -349,24 +327,22 @@ func TestOptimizerKeepsDeclarationsInDeadBranches(t *testing.T) {
 	}
 }
 
-// ---------- REPL ----------
-
 func TestREPLSession(t *testing.T) {
 	input := strings.Join([]string{
 		"create variable named n set to 2.",
-		"repeat until n equals 0.", // multi-line block continues
+		"repeat until n equals 0.",
 		"show n.",
 		"n is now n minus 1.",
 		"end repeat.",
 		"show n plus 100.",
-		"x is now 1.", // compile error; REPL must survive
+		"x is now 1.",
 		"show 1 divided by 0.",
-		"create variable named x.", // earlier failed line must not have defined x
+		"create variable named x.",
 		"show x.",
 		"x is now 7.",
 		"show x.",
 		"check if true.",
-		"cancel", // discard an unfinished block
+		"cancel",
 		"show 42.",
 		"exit",
 	}, "\n") + "\n"
@@ -391,11 +367,11 @@ func TestREPLSession(t *testing.T) {
 
 func TestREPLFunctions(t *testing.T) {
 	input := strings.Join([]string{
-		"define double with n.", // a multi-line definition
+		"define double with n.",
 		"give back n times 2.",
 		"end define.",
 		"show call double with 21.",
-		"define bad with x.", // fails to compile: nothing from it may remain
+		"define bad with x.",
 		"show nope.",
 		"end define.",
 		"call bad with 1.",
@@ -410,12 +386,12 @@ func TestREPLFunctions(t *testing.T) {
 		"give back 1 divided by 0.",
 		"end define.",
 		"call boom.",
-		"define double.", // redefining an existing function is refused
+		"define double.",
 		"end define.",
-		"show call double with 4.", // ...and the original still works
+		"show call double with 4.",
 		"define half with n.",
 		"give back n divided by 2.",
-		"cancel", // an unfinished definition can be abandoned
+		"cancel",
 		"show 99.",
 		"exit",
 	}, "\n") + "\n"
@@ -442,8 +418,6 @@ func TestREPLFunctions(t *testing.T) {
 	}
 }
 
-// A mismatched closer is a real error, so the REPL must report it right away
-// instead of waiting for more input.
 func TestREPLReportsMismatchedBlocksImmediately(t *testing.T) {
 	input := "define f.\ncheck if true.\nend define.\nshow 1.\nexit\n"
 	var out bytes.Buffer
@@ -470,9 +444,6 @@ func TestOptimizeNilAndEvalDefaults(t *testing.T) {
 	}
 }
 
-// FuzzRunSource feeds arbitrary text through the whole pipeline. Whatever the
-// input, the result must be an output or an error, never a crash or a hang.
-// Run it for longer with: go test -fuzz=FuzzRunSource -fuzztime=60s ./internal/pipeline
 func FuzzRunSource(f *testing.F) {
 	files, _ := filepath.Glob("../../examples/*.eng")
 	for _, file := range files {
