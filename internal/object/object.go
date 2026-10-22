@@ -33,7 +33,6 @@ type Float struct{ Value float64 }
 
 func (f *Float) Type() Type { return FLOAT }
 
-// Inspect always shows a decimal point so 10.0 is not mistaken for 10.
 func (f *Float) Inspect() string {
 	s := strconv.FormatFloat(f.Value, 'f', -1, 64)
 	if !strings.Contains(s, ".") && !math.IsInf(f.Value, 0) && !math.IsNaN(f.Value) {
@@ -62,7 +61,6 @@ type Null struct{}
 func (n *Null) Type() Type      { return NULL }
 func (n *Null) Inspect() string { return "nothing" }
 
-// Shared singletons for the values that carry no data.
 var (
 	True    = &Boolean{Value: true}
 	False   = &Boolean{Value: false}
