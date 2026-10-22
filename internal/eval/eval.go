@@ -1,8 +1,3 @@
-// Package eval is a tree-walking evaluator. It is not used by `engo run` or
-// the REPL; it exists as an independent reference implementation so tests can
-// check that the bytecode VM and the optimizer behave exactly the same way.
-// Arithmetic and comparison semantics come from package object, shared with
-// the VM, so the two engines can only differ in control flow and scoping.
 package eval
 
 import (
@@ -12,11 +7,8 @@ import (
 	"engo/internal/object"
 )
 
-// MaxCallDepth bounds nested calls, like the VM's frame limit.
 const MaxCallDepth = 10000
 
-// ReturnValue carries a `give back` result up through enclosing blocks until
-// the call that started the function unwraps it.
 type ReturnValue struct{ Value object.Object }
 
 func (r *ReturnValue) Type() object.Type { return "RETURN" }
@@ -27,7 +19,6 @@ func isReturn(obj object.Object) bool {
 	return ok
 }
 
-// Error is an evaluation failure travelling up the tree as a value.
 type Error struct{ Message string }
 
 func (e *Error) Type() object.Type { return "ERROR" }
@@ -36,8 +27,6 @@ func (e *Error) Inspect() string   { return "ERROR: " + e.Message }
 func newError(format string, a ...interface{}) *Error {
 	return &Error{Message: fmt.Sprintf(format, a...)}
 }
-
-// IsError reports whether obj is an evaluation error.
 func IsError(obj object.Object) bool {
 	_, ok := obj.(*Error)
 	return ok
@@ -46,7 +35,6 @@ func IsError(obj object.Object) bool {
 func Eval(node ast.Node, env *Environment) object.Object {
 	switch node := node.(type) {
 	case *ast.Program:
-		// Functions may be called before they are defined, so declare them all first.
 		root := env.Root()
 		if root.functions == nil {
 			root.functions = map[string]*ast.FunctionDefinition{}
@@ -62,7 +50,7 @@ func Eval(node ast.Node, env *Environment) object.Object {
 		return evalStatements(node.Statements, env)
 
 	case *ast.FunctionDefinition:
-		return object.Nothing // already declared by the enclosing Program
+		return object.Nothing
 
 	case *ast.GiveBackStatement:
 		if node.Value == nil {
@@ -89,7 +77,7 @@ func Eval(node ast.Node, env *Environment) object.Object {
 			return newError("'%s' already exists", node.Name)
 		}
 		if node.Value == nil {
-			env.Set(node.Name, nil) // declared, unassigned
+			env.Set(node.Name, nil)
 			return object.Nothing
 		}
 		val := Eval(node.Value, env)
@@ -175,8 +163,6 @@ func Eval(node ast.Node, env *Environment) object.Object {
 			if IsError(cond) {
 				return cond
 			}
-			// "repeat while" stops when the condition turns false;
-			// "repeat until" stops when it turns true.
 			if object.IsTruthy(cond) == node.Until {
 				break
 			}
@@ -213,8 +199,6 @@ func evalCall(node *ast.CallExpression, env *Environment) object.Object {
 	if len(node.Arguments) != len(def.Params) {
 		return newError("'%s' takes %d values but was given %d", node.Name, len(def.Params), len(node.Arguments))
 	}
-
-	// Arguments are evaluated left to right, in the caller's scope.
 	args := make([]object.Object, len(node.Arguments))
 	for i, a := range node.Arguments {
 		v := Eval(a, env)
@@ -229,8 +213,6 @@ func evalCall(node *ast.CallExpression, env *Environment) object.Object {
 	}
 	root.callDepth++
 	defer func() { root.callDepth-- }()
-
-	// A function body sees only the top level (never the caller's blocks).
 	fnEnv := NewEnclosedEnvironment(root)
 	for i, p := range def.Params {
 		fnEnv.Set(p, args[i])
@@ -250,8 +232,6 @@ func evalInfix(node *ast.InfixExpression, env *Environment) object.Object {
 	if IsError(left) {
 		return left
 	}
-
-	// and / or short-circuit, exactly like the compiled code.
 	switch node.Operator {
 	case "and":
 		if !object.IsTruthy(left) {
