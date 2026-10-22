@@ -130,8 +130,6 @@ func TestErrors(t *testing.T) {
 	}
 }
 
-// Regression: failed statements once leaked typed-nil pointers into the AST,
-// which crashed String() with a nil dereference.
 func TestFailedParsesNeverLeakNilNodes(t *testing.T) {
 	for _, src := range []string{
 		"create variable .", "show 1 plus.", "x is now .", "show .", "check if .",
@@ -146,7 +144,7 @@ func TestFailedParsesNeverLeakNilNodes(t *testing.T) {
 				t.Errorf("%q: nil statement in program", src)
 				continue
 			}
-			_ = s.String() // must not panic
+			_ = s.String()
 		}
 	}
 }
@@ -156,7 +154,7 @@ func TestParserTerminatesOnGarbage(t *testing.T) {
 		"", "....", "((((((", "))))", "show", "check if", "repeat while", "otherwise check if otherwise check if",
 		"end end end", "\x00\xff", "show \"", "create variable", "x is now", "not not not",
 	} {
-		parse(src) // must terminate without panicking
+		parse(src)
 	}
 }
 
