@@ -16,14 +16,6 @@ var arithVerb = map[string]string{
 	"+": "add", "-": "subtract", "*": "multiply", "/": "divide", "%": "take the remainder of",
 }
 
-// Arith evaluates "+", "-", "*", "/" and "%" (floored remainder).
-//
-//   - "+" with text on either side joins the two as text (numbers and
-//     booleans are shown as they would be by `show`). nothing cannot be joined.
-//   - Whole numbers stay whole while exact; "/" gives a whole number when the
-//     division is exact (6/3 = 2) and a decimal otherwise (7/2 = 3.5).
-//   - Mixing whole and decimal numbers gives a decimal.
-//   - Whole-number overflow is an error, never a silent wrap-around.
 func Arith(op string, l, r Object) (Object, error) {
 	if op == "+" {
 		_, ls := l.(*String)
@@ -138,11 +130,6 @@ func floatArith(op string, a, b float64) (Object, error) {
 	return &Float{Value: r}, nil
 }
 
-// Compare evaluates "==", "!=", "<", ">", "<=" and ">=".
-//
-// Equality never fails: values of different types are simply not equal
-// (except whole and decimal numbers, which compare by value, so 1 equals 1.0).
-// Ordering works on two numbers or two texts and is an error otherwise.
 func Compare(op string, l, r Object) (Object, error) {
 	switch op {
 	case "==":
@@ -235,7 +222,6 @@ func equal(l, r Object) bool {
 	return false
 }
 
-// Negate implements unary minus.
 func Negate(o Object) (Object, error) {
 	switch v := o.(type) {
 	case *Integer:
@@ -249,5 +235,4 @@ func Negate(o Object) (Object, error) {
 	return nil, fmt.Errorf("cannot negate %s", TypeName(o))
 }
 
-// Not implements the `not` operator on any value (via truthiness).
 func Not(o Object) Object { return FromBool(!IsTruthy(o)) }
