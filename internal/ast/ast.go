@@ -180,7 +180,6 @@ func (g *GiveBackStatement) String() string {
 	return "give back " + g.Value.String() + "."
 }
 
-// ExpressionStatement is a call used as a statement; its result is discarded.
 type ExpressionStatement struct {
 	Token      token.Token
 	Expression Expression
@@ -190,9 +189,6 @@ func (e *ExpressionStatement) statementNode()       {}
 func (e *ExpressionStatement) TokenLiteral() string { return e.Token.Literal }
 func (e *ExpressionStatement) String() string       { return e.Expression.String() + "." }
 
-// ---------- expressions ----------
-
-// CallExpression is "call name [with arg and arg]".
 type CallExpression struct {
 	Token     token.Token
 	Name      string
@@ -262,7 +258,6 @@ func (b *BooleanLiteral) expressionNode()      {}
 func (b *BooleanLiteral) TokenLiteral() string { return b.Token.Literal }
 func (b *BooleanLiteral) String() string       { return b.Token.Literal }
 
-// NothingLiteral is the explicit empty value: "nothing".
 type NothingLiteral struct {
 	Token token.Token
 }
@@ -271,7 +266,6 @@ func (n *NothingLiteral) expressionNode()      {}
 func (n *NothingLiteral) TokenLiteral() string { return n.Token.Literal }
 func (n *NothingLiteral) String() string       { return "nothing" }
 
-// PrefixExpression is unary minus ("-") or "not".
 type PrefixExpression struct {
 	Token    token.Token
 	Operator string
