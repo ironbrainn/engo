@@ -316,9 +316,6 @@ func (p *Parser) parseShow() ast.Statement {
 	return stmt
 }
 
-// parseFunctionDefinition parses "define name [with a and b]. ... end define."
-// A definition in the wrong place is still parsed in full (so the parser
-// stays in sync with the source) and then dropped with an error.
 func (p *Parser) parseFunctionDefinition() ast.Statement {
 	stmt := &ast.FunctionDefinition{Token: p.curToken}
 	misplaced := p.blockDepth > 0
@@ -330,7 +327,7 @@ func (p *Parser) parseFunctionDefinition() ast.Statement {
 	stmt.Name = p.curToken.Literal
 
 	if p.peekIsWith() {
-		p.nextToken() // 'with'
+		p.nextToken()
 		for {
 			if !p.expectName("a parameter name", "with") {
 				p.panicModeRecovery()
@@ -346,7 +343,7 @@ func (p *Parser) parseFunctionDefinition() ast.Statement {
 			if p.peekToken.Type != token.AND {
 				break
 			}
-			p.nextToken() // 'and'
+			p.nextToken()
 		}
 	}
 
@@ -395,7 +392,6 @@ func (p *Parser) parseGiveBack() ast.Statement {
 	return stmt
 }
 
-// parseCallStatement handles a call used as a statement: "call greet with x."
 func (p *Parser) parseCallStatement() ast.Statement {
 	tok := p.curToken
 	expr := p.parseExpression(precLowest)
@@ -424,7 +420,7 @@ func (p *Parser) parseLoopBlock() ast.Statement {
 		p.panicModeRecovery()
 		return nil
 	}
-	if !p.endStatement() { // the header sentence
+	if !p.endStatement() {
 		return nil
 	}
 	p.nextToken()
@@ -435,7 +431,7 @@ func (p *Parser) parseLoopBlock() ast.Statement {
 	}
 	stmt.Body = body
 
-	if !p.endStatement() { // the closing sentence
+	if !p.endStatement() {
 		return nil
 	}
 	return stmt
@@ -446,7 +442,7 @@ func (p *Parser) parseIfCondition() ast.Statement {
 	if chain == nil {
 		return nil
 	}
-	if !p.endStatement() { // the single closing sentence for the whole chain
+	if !p.endStatement() {
 		return nil
 	}
 	return chain
