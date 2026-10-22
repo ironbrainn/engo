@@ -67,7 +67,7 @@ func (l *Lexer) scan() token.Token {
 		ch := l.input[l.pos]
 
 		switch ch {
-		case '#': // comment: runs to the end of the line
+		case '#':
 			for l.pos < len(l.input) && l.input[l.pos] != '\n' {
 				l.pos++
 			}
