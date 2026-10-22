@@ -1,4 +1,3 @@
-// Package lexer turns Engo source text into tokens.
 package lexer
 
 import (
@@ -14,9 +13,6 @@ type phrase struct {
 	typ   token.Type
 }
 
-// phrases are tried most-words-first, then longest-first, so the longest
-// phrase always wins ("is greater than or equal to" beats "is greater than",
-// "otherwise check if" beats "otherwise") and the order is deterministic.
 var phrases = func() []phrase {
 	ps := make([]phrase, 0, len(token.Phrases))
 	for text, typ := range token.Phrases {
@@ -37,13 +33,12 @@ var phrases = func() []phrase {
 type Lexer struct {
 	input     string
 	pos       int
-	line      int // current 1-based line
-	lineStart int // byte offset where the current line begins
+	line      int
+	lineStart int
 	last      token.Type
 }
 
 func New(input string) *Lexer {
-	// Starting "after a delimiter" means we begin at a statement start.
 	return &Lexer{input: input, line: 1, last: token.DELIMITER}
 }
 
@@ -55,9 +50,6 @@ func (l *Lexer) tok(t token.Type, literal string, start int) token.Token {
 	return token.Token{Type: t, Literal: literal, Line: l.line, Col: start - l.lineStart + 1}
 }
 
-// NextToken returns the next token. Words that are only filler in one exact
-// spot ("named"/"called" right after "create variable", "please" at the start
-// of a statement) are skipped there and are ordinary names everywhere else.
 func (l *Lexer) NextToken() token.Token {
 	tok := l.scan()
 	l.last = tok.Type
@@ -140,8 +132,6 @@ func (l *Lexer) scan() token.Token {
 	}
 }
 
-// readNumber reads 123 or 3.14. A '.' belongs to the number only when a digit
-// follows it; otherwise it is the sentence terminator ("show 5.").
 func (l *Lexer) readNumber() token.Token {
 	start := l.pos
 	for l.pos < len(l.input) && isDigit(l.input[l.pos]) {
@@ -157,9 +147,6 @@ func (l *Lexer) readNumber() token.Token {
 	return l.tok(token.NUMBER, l.input[start:l.pos], start)
 }
 
-// matchPhrase finds the keyword phrase starting at the current position
-// (case-insensitive, whole words, any spaces/tabs between words). It never
-// copies the input. It returns the phrase and the offset just past it.
 func (l *Lexer) matchPhrase() (phrase, int, bool) {
 	in := l.input
 next:
@@ -197,7 +184,7 @@ func (l *Lexer) skipWhitespace() {
 
 func (l *Lexer) readString() token.Token {
 	startLine, startCol := l.line, l.pos-l.lineStart+1
-	l.pos++ // opening quote
+	l.pos++
 	var lit strings.Builder
 	closed := false
 	for l.pos < len(l.input) {
