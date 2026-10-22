@@ -1,8 +1,3 @@
-// Package llvm is an EXPERIMENTAL backend that emits LLVM IR.
-//
-// It supports only whole-number variable declarations and + - * /. Anything
-// else is rejected with an error rather than silently dropped. It is not part
-// of the 1.0 plan; `engo build` is expected to move to a bundled executable.
 package llvm
 
 import (
