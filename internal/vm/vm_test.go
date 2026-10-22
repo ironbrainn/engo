@@ -59,7 +59,6 @@ func TestEmptyProgramRuns(t *testing.T) {
 }
 
 func TestCallDepthLimit(t *testing.T) {
-	// function 0 calls itself forever
 	fn := &code.Function{Name: "loop", Instructions: program(code.Make(code.OpCall, 0), code.Make(code.OpNull), code.Make(code.OpReturn))}
 	bc := &code.Bytecode{Instructions: code.Make(code.OpCall, 0), Functions: []*code.Function{fn}}
 	_, err := run(t, bc)
@@ -73,7 +72,6 @@ func TestCallDepthLimit(t *testing.T) {
 }
 
 func TestLocalsExhaustTheStackCleanly(t *testing.T) {
-	// each call claims a huge number of locals, so the stack runs out before the frame limit
 	fn := &code.Function{Name: "hog", NumLocals: StackSize/4 + 1,
 		Instructions: program(code.Make(code.OpCall, 0), code.Make(code.OpNull), code.Make(code.OpReturn))}
 	bc := &code.Bytecode{Instructions: code.Make(code.OpCall, 0), Functions: []*code.Function{fn}}
@@ -86,18 +84,14 @@ func TestLocalsExhaustTheStackCleanly(t *testing.T) {
 func TestMalformedCallsAreCleanErrors(t *testing.T) {
 	fn := &code.Function{Name: "f", Params: []string{"a", "b"},
 		Instructions: program(code.Make(code.OpNull), code.Make(code.OpReturn))}
-
-	// no arguments on the stack for a 2-parameter function
 	_, err := run(t, &code.Bytecode{Instructions: code.Make(code.OpCall, 0), Functions: []*code.Function{fn}})
 	if err == nil || !strings.Contains(err.Error(), "missing call arguments") {
 		t.Errorf("missing args: %v", err)
 	}
-	// call to a function that does not exist
 	_, err = run(t, &code.Bytecode{Instructions: code.Make(code.OpCall, 7)})
 	if err == nil || !strings.Contains(err.Error(), "unknown function") {
 		t.Errorf("unknown function: %v", err)
 	}
-	// a function body that runs off its end without returning
 	bad := &code.Function{Name: "bad", Instructions: code.Make(code.OpNull)}
 	_, err = run(t, &code.Bytecode{Instructions: code.Make(code.OpCall, 0), Functions: []*code.Function{bad}})
 	if err == nil || !strings.Contains(err.Error(), "without giving back") {
@@ -121,7 +115,6 @@ func TestRuntimeErrorFormatting(t *testing.T) {
 	if !strings.Contains(text, "line 1, in f") || !strings.Contains(text, "line 99, in the main program") {
 		t.Errorf("ends should be kept:\n%s", text)
 	}
-	// short traces are printed in full; unknown lines are handled
 	short := &RuntimeError{Message: "x", Trace: []TraceEntry{{Function: "g", Line: 0}, {Function: "", Line: 3}}}
 	if got := short.Error(); got != "runtime error: x\n  in g\n  line 3, in the main program" {
 		t.Errorf("got %q", got)
@@ -129,11 +122,11 @@ func TestRuntimeErrorFormatting(t *testing.T) {
 }
 
 func TestStepLimitIsPerRun(t *testing.T) {
-	// a counted-down loop of known size: OpJump back to 0 forever
+
 	ins := code.Make(code.OpJump, 0)
 	m := New(&code.Bytecode{Instructions: ins})
 	m.MaxSteps = 100
-	for i := 0; i < 2; i++ { // the limit resets on every Run
+	for i := 0; i < 2; i++ {
 		m.LoadProgram(&code.Bytecode{Instructions: ins})
 		err := m.Run()
 		if err == nil || !strings.Contains(err.Error(), "100 steps") {
