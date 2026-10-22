@@ -658,12 +658,6 @@ func (p *Parser) parseGroupedExpression() ast.Expression {
 	return exp
 }
 
-// parseCallExpression parses "call name [with arg and arg ...]".
-//
-// `and` separates arguments, so each argument is parsed just above `and`'s
-// binding power: an argument can't contain a bare `and`/`or` (use parentheses),
-// and a nested call as an argument needs parentheses too, because an inner
-// call would otherwise swallow the remaining `and`-separated arguments.
 func (p *Parser) parseCallExpression() ast.Expression {
 	call := &ast.CallExpression{Token: p.curToken}
 	if !p.expectName("a function name", "call") {
