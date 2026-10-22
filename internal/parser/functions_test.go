@@ -161,16 +161,14 @@ func TestIncompleteOnlyWhenNothingElseIsWrong(t *testing.T) {
 	}
 }
 
-// One mistake, one error: a closer that doesn't fit the innermost block is
-// handed back to the enclosing block, which may be the one it belongs to.
 func TestMismatchedCloserReportsOnceAndResyncs(t *testing.T) {
 	tests := []struct {
 		name, src string
 		errors    int
-		stmts     int // statements that survive at the top level
+		stmts     int
 	}{
-		{"define closed while a check is open", "define f.\ncheck if true.\nend define.\nshow 1.", 1, 2},                 // the define itself survives
-		{"loop closed while a check is open", "repeat while true.\ncheck if true.\nshow 1.\nend repeat.\nshow 2.", 1, 2}, // the loop itself survives
+		{"define closed while a check is open", "define f.\ncheck if true.\nend define.\nshow 1.", 1, 2},
+		{"loop closed while a check is open", "repeat while true.\ncheck if true.\nshow 1.\nend repeat.\nshow 2.", 1, 2},
 		{"closer that fits no block at all", "define f.\ncheck if true.\nend repeat.\nshow 1.", 2, 1},
 		{"stop here always fits", "define f.\ncheck if true.\nstop here.\nend define.\nshow 1.", 0, 2},
 	}
@@ -190,7 +188,6 @@ func TestMismatchedCloserReportsOnceAndResyncs(t *testing.T) {
 	}
 }
 
-// The cap must also hold when ONE statement produces many errors.
 func TestErrorCapHoldsWithinASingleStatement(t *testing.T) {
 	src := "define f with a" + strings.Repeat(" and a", 500) + ".\nend define."
 	p, _ := parse(src)
