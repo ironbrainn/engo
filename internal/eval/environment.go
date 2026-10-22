@@ -9,17 +9,11 @@ import (
 	"engo/internal/object"
 )
 
-// Environment maps names to values. A name that is declared but has no value
-// yet is stored as a nil object.
 type Environment struct {
-	mu    sync.RWMutex
-	store map[string]object.Object
-	outer *Environment
-
-	// Out is where `show` writes; enclosed environments inherit it.
-	Out io.Writer
-
-	// Only meaningful on the root (outermost) environment:
+	mu        sync.RWMutex
+	store     map[string]object.Object
+	outer     *Environment
+	Out       io.Writer
 	functions map[string]*ast.FunctionDefinition
 	callDepth int
 }
@@ -35,8 +29,6 @@ func NewEnclosedEnvironment(outer *Environment) *Environment {
 	return env
 }
 
-// Root returns the outermost environment: the program's top level, where
-// functions live and which every function body is enclosed by.
 func (e *Environment) Root() *Environment {
 	for e.outer != nil {
 		e = e.outer
@@ -44,7 +36,6 @@ func (e *Environment) Root() *Environment {
 	return e
 }
 
-// Writer returns the output destination, defaulting to stdout.
 func (e *Environment) Writer() io.Writer {
 	if e.Out != nil {
 		return e.Out
@@ -52,7 +43,6 @@ func (e *Environment) Writer() io.Writer {
 	return os.Stdout
 }
 
-// HasOwn reports whether name is declared in THIS scope (not an outer one).
 func (e *Environment) HasOwn(name string) bool {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
