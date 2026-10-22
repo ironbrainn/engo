@@ -157,8 +157,6 @@ func (p *Parser) nextToken() {
 	p.peekToken = p.l.NextToken()
 }
 
-// enter/leave bound recursion depth so deeply nested input becomes an error
-// instead of exhausting the Go stack.
 func (p *Parser) enter() bool {
 	p.depth++
 	if p.depth > maxNesting {
