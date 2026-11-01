@@ -141,4 +141,4 @@ right after a function name in `define` and `call`.
 ## Not yet in the language
 
 Lists/maps, input, files, modules and error handling are planned (see the roadmap). `engo build` (LLVM IR) is experimental and supports only
-whole-number variables and `+ - * /`.
+whole-number variables and `+ - * /`
