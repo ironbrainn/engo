@@ -2,11 +2,14 @@ package pipeline
 
 import (
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"engo/internal/code"
 	"engo/internal/compiler"
 	"engo/internal/lexer"
+	"engo/internal/loader"
 	"engo/internal/optimizer"
 	"engo/internal/parser"
 	"engo/internal/vm"
@@ -21,10 +24,19 @@ func (e *SyntaxErrors) Error() string {
 }
 
 func CompileSource(src string) (*code.Bytecode, error) {
+	return CompileSourceWithBaseDir(src, ".")
+}
+
+func CompileSourceWithBaseDir(src, baseDir string) (*code.Bytecode, error) {
 	p := parser.New(lexer.New(src))
 	program := p.ParseProgram()
 	if len(p.Errors) > 0 {
 		return nil, &SyntaxErrors{Messages: p.Errors}
+	}
+
+	program, err := loader.Resolve(program, baseDir)
+	if err != nil {
+		return nil, err
 	}
 
 	program = optimizer.New().Optimize(program)
@@ -37,16 +49,33 @@ func CompileSource(src string) (*code.Bytecode, error) {
 }
 
 func RunSource(src string, out io.Writer) error {
-	return RunSourceWithLimit(src, out, 0)
+	return RunSourceWithIO(src, os.Stdin, out, 0)
 }
 
 func RunSourceWithLimit(src string, out io.Writer, maxSteps int64) error {
-	bytecode, err := CompileSource(src)
+	return RunSourceWithIO(src, os.Stdin, out, maxSteps)
+}
+
+func RunSourceWithIO(src string, in io.Reader, out io.Writer, maxSteps int64) error {
+	return RunSourceWithOptions(src, ".", in, out, maxSteps)
+}
+
+func RunSourceWithOptions(src, baseDir string, in io.Reader, out io.Writer, maxSteps int64) error {
+	bytecode, err := CompileSourceWithBaseDir(src, baseDir)
 	if err != nil {
 		return err
 	}
 	machine := vm.New(bytecode)
+	machine.In = in
 	machine.Out = out
 	machine.MaxSteps = maxSteps
 	return machine.Run()
+}
+
+func RunFile(path string, in io.Reader, out io.Writer, maxSteps int64) error {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return RunSourceWithOptions(string(src), filepath.Dir(path), in, out, maxSteps)
 }

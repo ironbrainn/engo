@@ -36,6 +36,10 @@ func (o *Optimizer) optimizeStatement(stmt ast.Statement) ast.Statement {
 		node.Value = o.foldExpression(node.Value)
 	case *ast.AssignStatement:
 		node.Value = o.foldExpression(node.Value)
+	case *ast.IndexAssignStatement:
+		node.Target = o.foldExpression(node.Target)
+		node.Index = o.foldExpression(node.Index)
+		node.Value = o.foldExpression(node.Value)
 	case *ast.ShowStatement:
 		node.Value = o.foldExpression(node.Value)
 	case *ast.ExpressionStatement:
@@ -46,6 +50,9 @@ func (o *Optimizer) optimizeStatement(stmt ast.Statement) ast.Statement {
 		node.Body = o.optimizeStatements(node.Body)
 	case *ast.LoopBlockNode:
 		node.Condition = o.foldExpression(node.Condition)
+		node.Body = o.optimizeStatements(node.Body)
+	case *ast.ForEachStatement:
+		node.Collection = o.foldExpression(node.Collection)
 		node.Body = o.optimizeStatements(node.Body)
 	case *ast.IfConditionNode:
 		node.Condition = o.foldExpression(node.Condition)
@@ -65,6 +72,28 @@ func (o *Optimizer) foldExpression(expr ast.Expression) ast.Expression {
 		for i, arg := range node.Arguments {
 			node.Arguments[i] = o.foldExpression(arg)
 		}
+		return node
+
+	case *ast.ListLiteral:
+		for i, el := range node.Elements {
+			node.Elements[i] = o.foldExpression(el)
+		}
+		return node
+
+	case *ast.MapLiteral:
+		for i := range node.Keys {
+			node.Keys[i] = o.foldExpression(node.Keys[i])
+			node.Values[i] = o.foldExpression(node.Values[i])
+		}
+		return node
+
+	case *ast.IndexExpression:
+		node.Left = o.foldExpression(node.Left)
+		node.Index = o.foldExpression(node.Index)
+		return node
+
+	case *ast.AskExpression:
+		node.Prompt = o.foldExpression(node.Prompt)
 		return node
 
 	case *ast.PrefixExpression:

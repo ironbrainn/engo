@@ -1,0 +1,22 @@
+use "math".
+use "text".
+use "time".
+
+create variable named scores set to [80, 95, 70].
+call push with scores and 100.
+scores[2] is now 85.
+
+create variable named total set to 0.
+for each s in scores.
+    total is now total plus s.
+end each.
+
+create variable named avg set to total divided by (call length with scores).
+show "scores: " plus scores.
+show "average: " plus (call math.format with avg and 2).
+
+create variable named profile set to {"name": "  ada lovelace  ", "level": 4}.
+profile["name"] is now call text.upper with (call text.trim with profile["name"]).
+show profile["name"].
+show call keys with profile.
+show call time.format with 0 and "date".

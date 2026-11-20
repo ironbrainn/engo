@@ -38,6 +38,14 @@ const (
 	OpClearLocal
 	OpCall
 	OpReturn
+	OpBuildList
+	OpBuildMap
+	OpIndex
+	OpSetIndex
+	OpIterInit
+	OpIterNext
+	OpAsk
+	OpCallBuiltin
 )
 
 const MaxOperand = 0xFFFF
@@ -74,6 +82,14 @@ var definitions = map[Opcode]*Definition{
 	OpClearLocal:  {"OpClearLocal", []int{2}},
 	OpCall:        {"OpCall", []int{2}},
 	OpReturn:      {"OpReturn", []int{}},
+	OpBuildList:   {"OpBuildList", []int{2}},
+	OpBuildMap:    {"OpBuildMap", []int{2}},
+	OpIndex:       {"OpIndex", []int{}},
+	OpSetIndex:    {"OpSetIndex", []int{}},
+	OpIterInit:    {"OpIterInit", []int{}},
+	OpIterNext:    {"OpIterNext", []int{2}},
+	OpAsk:         {"OpAsk", []int{}},
+	OpCallBuiltin: {"OpCallBuiltin", []int{2}},
 }
 
 type LineEntry struct {

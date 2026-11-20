@@ -79,6 +79,10 @@ func (l *Lexer) scan() token.Token {
 			l.lineStart = l.pos
 			return t
 		case '.':
+			if l.last == token.IDENT && l.pos+1 < len(l.input) && (isLetter(l.input[l.pos+1]) || l.input[l.pos+1] == '_') {
+				l.pos++
+				return l.tok(token.DOT, ".", start)
+			}
 			l.pos++
 			return l.tok(token.DELIMITER, ".", start)
 		case '"':
@@ -101,15 +105,35 @@ func (l *Lexer) scan() token.Token {
 		case ')':
 			l.pos++
 			return l.tok(token.RPAREN, ")", start)
+		case '[':
+			l.pos++
+			return l.tok(token.LBRACKET, "[", start)
+		case ']':
+			l.pos++
+			return l.tok(token.RBRACKET, "]", start)
+		case '{':
+			l.pos++
+			return l.tok(token.LBRACE, "{", start)
+		case '}':
+			l.pos++
+			return l.tok(token.RBRACE, "}", start)
+		case ',':
+			l.pos++
+			return l.tok(token.COMMA, ",", start)
+		case ':':
+			l.pos++
+			return l.tok(token.COLON, ":", start)
 		}
 
 		if isDigit(ch) {
 			return l.readNumber()
 		}
 
-		if p, end, ok := l.matchPhrase(); ok {
-			l.pos = end
-			return l.tok(p.typ, p.text, start)
+		if l.last != token.DOT {
+			if p, end, ok := l.matchPhrase(); ok {
+				l.pos = end
+				return l.tok(p.typ, p.text, start)
+			}
 		}
 
 		if isLetter(ch) || ch == '_' {

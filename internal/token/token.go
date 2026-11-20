@@ -14,10 +14,14 @@ const (
 	ELSE          Type = "ELSE"
 	LOOP_START    Type = "LOOP_START"
 	LOOP_UNTIL    Type = "LOOP_UNTIL"
+	FOR_EACH      Type = "FOR_EACH"
 	END_BLOCK     Type = "END_BLOCK"
 	END_CHECK     Type = "END_CHECK"
 	END_REPEAT    Type = "END_REPEAT"
+	END_EACH      Type = "END_EACH"
 	SHOW          Type = "SHOW"
+	ASK           Type = "ASK"
+	USE           Type = "USE"
 	ASSIGN        Type = "ASSIGN"
 	DEFINE        Type = "DEFINE"
 	END_DEFINE    Type = "END_DEFINE"
@@ -46,6 +50,13 @@ const (
 	NOT           Type = "NOT"
 	LPAREN        Type = "LPAREN"
 	RPAREN        Type = "RPAREN"
+	LBRACKET      Type = "LBRACKET"
+	RBRACKET      Type = "RBRACKET"
+	LBRACE        Type = "LBRACE"
+	RBRACE        Type = "RBRACE"
+	COMMA         Type = "COMMA"
+	COLON         Type = "COLON"
+	DOT           Type = "DOT"
 )
 
 type Token struct {
@@ -66,12 +77,16 @@ var Phrases = map[string]Type{
 
 	"repeat while": LOOP_START,
 	"repeat until": LOOP_UNTIL,
+	"for each":     FOR_EACH,
 
 	"end check":  END_CHECK,
 	"end repeat": END_REPEAT,
+	"end each":   END_EACH,
 	"stop here":  END_BLOCK,
 
 	"show": SHOW,
+	"ask":  ASK,
+	"use":  USE,
 
 	"define":     DEFINE,
 	"end define": END_DEFINE,

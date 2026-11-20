@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"engo/internal/lexer"
 	"engo/internal/llvm"
@@ -13,7 +14,7 @@ import (
 	"engo/internal/repl"
 )
 
-const version = "0.3.0-dev"
+const version = "0.4.0-dev"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
@@ -26,7 +27,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			repl.Start(stdin, stdout)
 			return 0
 		case "run":
-			return runFile(argOr(args, 1, "main.eng"), stdout, stderr)
+			return runFile(argOr(args, 1, "main.eng"), stdin, stdout, stderr)
 		case "build":
 			return buildNative(argOr(args, 1, "main.eng"), stdout, stderr)
 		case "version":
@@ -50,13 +51,13 @@ func argOr(args []string, i int, def string) string {
 	return def
 }
 
-func runFile(path string, stdout, stderr io.Writer) int {
+func runFile(path string, stdin io.Reader, stdout, stderr io.Writer) int {
 	src, err := os.ReadFile(path)
 	if err != nil {
 		fmt.Fprintln(stderr, "Error reading", path+":", err)
 		return 1
 	}
-	if err := pipeline.RunSource(string(src), stdout); err != nil {
+	if err := pipeline.RunSourceWithOptions(string(src), filepath.Dir(path), stdin, stdout, 0); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}

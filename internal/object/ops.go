@@ -18,6 +18,14 @@ var arithVerb = map[string]string{
 
 func Arith(op string, l, r Object) (Object, error) {
 	if op == "+" {
+		if ll, ok := l.(*List); ok {
+			if rl, ok := r.(*List); ok {
+				combined := make([]Object, 0, len(ll.Elements)+len(rl.Elements))
+				combined = append(combined, ll.Elements...)
+				combined = append(combined, rl.Elements...)
+				return &List{Elements: combined}, nil
+			}
+		}
 		_, ls := l.(*String)
 		_, rs := r.(*String)
 		if (ls || rs) && l.Type() != NULL && r.Type() != NULL {
@@ -133,9 +141,9 @@ func floatArith(op string, a, b float64) (Object, error) {
 func Compare(op string, l, r Object) (Object, error) {
 	switch op {
 	case "==":
-		return FromBool(equal(l, r)), nil
+		return FromBool(equal(l, r, 0)), nil
 	case "!=":
-		return FromBool(!equal(l, r)), nil
+		return FromBool(!equal(l, r, 0)), nil
 	}
 
 	var c int
@@ -197,7 +205,14 @@ func cmpFloat(a, b float64) int {
 	return 0
 }
 
-func equal(l, r Object) bool {
+func Equal(l, r Object) bool {
+	return equal(l, r, 0)
+}
+
+func equal(l, r Object, depth int) bool {
+	if depth > 64 {
+		return l == r
+	}
 	if isNumber(l) && isNumber(r) {
 		li, lInt := l.(*Integer)
 		ri, rInt := r.(*Integer)
@@ -218,6 +233,35 @@ func equal(l, r Object) bool {
 	case *Null:
 		_, ok := r.(*Null)
 		return ok
+	case *List:
+		rv, ok := r.(*List)
+		if !ok || len(lv.Elements) != len(rv.Elements) {
+			return false
+		}
+		if lv == rv {
+			return true
+		}
+		for i := range lv.Elements {
+			if !equal(lv.Elements[i], rv.Elements[i], depth+1) {
+				return false
+			}
+		}
+		return true
+	case *Map:
+		rv, ok := r.(*Map)
+		if !ok || len(lv.Pairs) != len(rv.Pairs) {
+			return false
+		}
+		if lv == rv {
+			return true
+		}
+		for k, lp := range lv.Pairs {
+			rp, exists := rv.Pairs[k]
+			if !exists || !equal(lp.Value, rp.Value, depth+1) {
+				return false
+			}
+		}
+		return true
 	}
 	return false
 }
@@ -236,3 +280,85 @@ func Negate(o Object) (Object, error) {
 }
 
 func Not(o Object) Object { return FromBool(!IsTruthy(o)) }
+
+func Index(target, idx Object) (Object, error) {
+	switch t := target.(type) {
+	case *List:
+		i, ok := idx.(*Integer)
+		if !ok {
+			return nil, fmt.Errorf("list index must be a whole number, not %s", TypeName(idx))
+		}
+		if i.Value < 0 || int(i.Value) >= len(t.Elements) {
+			return nil, fmt.Errorf("index %d is out of range (length %d)", i.Value, len(t.Elements))
+		}
+		return t.Elements[i.Value], nil
+	case *Map:
+		key, err := MakeMapKey(idx)
+		if err != nil {
+			return nil, err
+		}
+		pair, ok := t.Pairs[key]
+		if !ok {
+			return nil, fmt.Errorf("key %s not found in map", idx.Inspect())
+		}
+		return pair.Value, nil
+	case *String:
+		i, ok := idx.(*Integer)
+		if !ok {
+			return nil, fmt.Errorf("text index must be a whole number, not %s", TypeName(idx))
+		}
+		runes := []rune(t.Value)
+		if i.Value < 0 || int(i.Value) >= len(runes) {
+			return nil, fmt.Errorf("index %d is out of range (length %d)", i.Value, len(runes))
+		}
+		return &String{Value: string(runes[i.Value])}, nil
+	}
+	return nil, fmt.Errorf("cannot index %s with %s", TypeName(target), TypeName(idx))
+}
+
+func SetIndex(target, idx, val Object) error {
+	switch t := target.(type) {
+	case *List:
+		i, ok := idx.(*Integer)
+		if !ok {
+			return fmt.Errorf("list index must be a whole number, not %s", TypeName(idx))
+		}
+		if i.Value < 0 || int(i.Value) >= len(t.Elements) {
+			return fmt.Errorf("index %d is out of range (length %d)", i.Value, len(t.Elements))
+		}
+		t.Elements[i.Value] = val
+		return nil
+	case *Map:
+		key, err := MakeMapKey(idx)
+		if err != nil {
+			return err
+		}
+		t.Pairs[key] = MapPair{Key: idx, Value: val}
+		return nil
+	}
+	return fmt.Errorf("cannot assign into %s", TypeName(target))
+}
+
+func IterableItems(o Object) ([]Object, error) {
+	switch v := o.(type) {
+	case *List:
+		items := make([]Object, len(v.Elements))
+		copy(items, v.Elements)
+		return items, nil
+	case *String:
+		runes := []rune(v.Value)
+		items := make([]Object, len(runes))
+		for i, r := range runes {
+			items[i] = &String{Value: string(r)}
+		}
+		return items, nil
+	case *Map:
+		keys := v.SortedKeys()
+		items := make([]Object, len(keys))
+		for i, k := range keys {
+			items[i] = v.Pairs[k].Key
+		}
+		return items, nil
+	}
+	return nil, fmt.Errorf("cannot loop over %s with 'for each'", TypeName(o))
+}

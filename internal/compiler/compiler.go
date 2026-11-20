@@ -7,6 +7,7 @@ import (
 	"engo/internal/ast"
 	"engo/internal/code"
 	"engo/internal/object"
+	"engo/internal/stdlib"
 	"engo/internal/token"
 )
 
@@ -67,6 +68,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 	case *ast.Program:
 		return c.compileProgram(node)
 
+	case *ast.UseStatement:
+		return nil
+
 	case *ast.FunctionDefinition:
 		return c.compileFunction(node)
 
@@ -94,6 +98,19 @@ func (c *Compiler) Compile(node ast.Node) error {
 			return posErr(node.Token, "undefined variable '%s'; create it first with: create variable %s.", node.Name, node.Name)
 		}
 		c.storeSymbol(symbol)
+
+	case *ast.IndexAssignStatement:
+		c.setLine(node.Token.Line)
+		if err := c.Compile(node.Target); err != nil {
+			return err
+		}
+		if err := c.Compile(node.Index); err != nil {
+			return err
+		}
+		if err := c.Compile(node.Value); err != nil {
+			return err
+		}
+		c.emit(code.OpSetIndex)
 
 	case *ast.ShowStatement:
 		c.setLine(node.Token.Line)
@@ -123,6 +140,40 @@ func (c *Compiler) Compile(node ast.Node) error {
 		}
 		c.emit(code.OpReturn)
 
+	case *ast.ListLiteral:
+		for _, el := range node.Elements {
+			if err := c.Compile(el); err != nil {
+				return err
+			}
+		}
+		c.emit(code.OpBuildList, len(node.Elements))
+
+	case *ast.MapLiteral:
+		for i := range node.Keys {
+			if err := c.Compile(node.Keys[i]); err != nil {
+				return err
+			}
+			if err := c.Compile(node.Values[i]); err != nil {
+				return err
+			}
+		}
+		c.emit(code.OpBuildMap, len(node.Keys))
+
+	case *ast.IndexExpression:
+		if err := c.Compile(node.Left); err != nil {
+			return err
+		}
+		if err := c.Compile(node.Index); err != nil {
+			return err
+		}
+		c.emit(code.OpIndex)
+
+	case *ast.AskExpression:
+		if err := c.Compile(node.Prompt); err != nil {
+			return err
+		}
+		c.emit(code.OpAsk)
+
 	case *ast.PrefixExpression:
 		if err := c.Compile(node.Right); err != nil {
 			return err
@@ -146,6 +197,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 		symbol, ok := c.symbolTable.Resolve(node.Value)
 		if !ok {
 			if _, isFn := c.state.funcIndex[node.Value]; isFn {
+				return posErr(node.Token, "'%s' is a function, not a variable; did you mean: call %s?", node.Value, node.Value)
+			}
+			if _, _, isBuiltin := stdlib.Lookup(node.Value); isBuiltin {
 				return posErr(node.Token, "'%s' is a function, not a variable; did you mean: call %s?", node.Value, node.Value)
 			}
 			return posErr(node.Token, "undefined variable '%s'", node.Value)
@@ -207,6 +261,32 @@ func (c *Compiler) Compile(node ast.Node) error {
 		c.setLine(node.Token.Line)
 		c.emit(code.OpJump, startingPos)
 		c.changeOperand(jumpIfFalsePos, len(c.instructions))
+
+	case *ast.ForEachStatement:
+		c.setLine(node.Token.Line)
+		if err := c.Compile(node.Collection); err != nil {
+			return err
+		}
+		c.emit(code.OpIterInit)
+		loopStart := len(c.instructions)
+		jumpDone := c.emit(code.OpIterNext, 9999)
+
+		c.symbolTable.EnterBlock()
+		itemSym := c.symbolTable.Define(node.ItemName)
+		c.storeSymbol(itemSym)
+		for _, stmt := range node.Body {
+			if stmt != nil {
+				if err := c.Compile(stmt); err != nil {
+					c.symbolTable.ExitBlock()
+					return err
+				}
+			}
+		}
+		c.symbolTable.ExitBlock()
+
+		c.setLine(node.Token.Line)
+		c.emit(code.OpJump, loopStart)
+		c.changeOperand(jumpDone, len(c.instructions))
 	}
 	return nil
 }
@@ -230,6 +310,9 @@ func (c *Compiler) compileProgram(program *ast.Program) error {
 }
 
 func (c *Compiler) declareFunction(def *ast.FunctionDefinition) error {
+	if _, _, isBuiltin := stdlib.Lookup(def.Name); isBuiltin {
+		return posErr(def.Token, "'%s' is a built-in function and cannot be redefined", def.Name)
+	}
 	if _, exists := c.state.funcIndex[def.Name]; exists {
 		return posErr(def.Token, "a function named '%s' already exists", def.Name)
 	}
@@ -281,31 +364,44 @@ func (c *Compiler) compileFunction(def *ast.FunctionDefinition) error {
 }
 
 func (c *Compiler) compileCall(node *ast.CallExpression) error {
-	idx, ok := c.state.funcIndex[node.Name]
-	if !ok {
-		return posErr(node.Token, "undefined function '%s'", node.Name)
-	}
-	fn := c.state.Functions[idx]
-	if len(node.Arguments) != len(fn.Params) {
-		return posErr(node.Token, "%s but was given %d", describeArity(fn), len(node.Arguments))
-	}
-	for _, arg := range node.Arguments {
-		if err := c.Compile(arg); err != nil {
-			return err
+	if idx, ok := c.state.funcIndex[node.Name]; ok {
+		fn := c.state.Functions[idx]
+		if len(node.Arguments) != len(fn.Params) {
+			return posErr(node.Token, "%s but was given %d", describeArity(fn.Name, fn.Params), len(node.Arguments))
 		}
+		for _, arg := range node.Arguments {
+			if err := c.Compile(arg); err != nil {
+				return err
+			}
+		}
+		c.emit(code.OpCall, idx)
+		return nil
 	}
-	c.emit(code.OpCall, idx)
-	return nil
+
+	if b, bIdx, ok := stdlib.Lookup(node.Name); ok {
+		if len(node.Arguments) != len(b.Params) {
+			return posErr(node.Token, "%s but was given %d", describeArity(b.Name, b.Params), len(node.Arguments))
+		}
+		for _, arg := range node.Arguments {
+			if err := c.Compile(arg); err != nil {
+				return err
+			}
+		}
+		c.emit(code.OpCallBuiltin, bIdx)
+		return nil
+	}
+
+	return posErr(node.Token, "undefined function '%s'", node.Name)
 }
 
-func describeArity(fn *code.Function) string {
-	switch len(fn.Params) {
+func describeArity(name string, params []string) string {
+	switch len(params) {
 	case 0:
-		return fmt.Sprintf("'%s' takes no values", fn.Name)
+		return fmt.Sprintf("'%s' takes no values", name)
 	case 1:
-		return fmt.Sprintf("'%s' takes 1 value (%s)", fn.Name, fn.Params[0])
+		return fmt.Sprintf("'%s' takes 1 value (%s)", name, params[0])
 	}
-	return fmt.Sprintf("'%s' takes %d values (%s)", fn.Name, len(fn.Params), strings.Join(fn.Params, ", "))
+	return fmt.Sprintf("'%s' takes %d values (%s)", name, len(params), strings.Join(params, ", "))
 }
 
 func (c *Compiler) compileInfix(node *ast.InfixExpression) error {

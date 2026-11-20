@@ -9,6 +9,7 @@ import (
 	"engo/internal/code"
 	"engo/internal/compiler"
 	"engo/internal/lexer"
+	"engo/internal/loader"
 	"engo/internal/optimizer"
 	"engo/internal/parser"
 	"engo/internal/vm"
@@ -76,10 +77,16 @@ func Start(in io.Reader, out io.Writer) {
 			continue
 		}
 
-		program = optimizer.New().Optimize(program)
+		resolved, err := loader.Resolve(program, ".")
+		if err != nil {
+			fmt.Fprintf(out, "Import Error: %s\n", err)
+			continue
+		}
+
+		resolved = optimizer.New().Optimize(resolved)
 		next := state.Clone()
 		c := compiler.NewWithState(next)
-		if err := c.Compile(program); err != nil {
+		if err := c.Compile(resolved); err != nil {
 			fmt.Fprintf(out, "Compile Error: %s\n", err)
 			continue
 		}

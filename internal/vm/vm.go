@@ -1,13 +1,16 @@
 package vm
 
 import (
+	"bufio"
 	"encoding/binary"
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"engo/internal/code"
 	"engo/internal/object"
+	"engo/internal/stdlib"
 )
 
 const (
@@ -30,6 +33,9 @@ type VM struct {
 	frames      []*Frame
 	framesIndex int
 
+	In       io.Reader
+	inReader *bufio.Reader
+	inSource io.Reader
 	Out      io.Writer
 	MaxSteps int64
 }
@@ -39,6 +45,7 @@ func New(bytecode *code.Bytecode) *VM {
 		stack:   make([]object.Object, StackSize),
 		globals: make([]object.Object, GlobalsSize),
 		frames:  make([]*Frame, MaxFrames),
+		In:      os.Stdin,
 		Out:     os.Stdout,
 	}
 	vm.LoadProgram(bytecode)
@@ -56,6 +63,23 @@ func (vm *VM) LoadProgram(bytecode *code.Bytecode) {
 }
 
 func (vm *VM) StackDepth() int { return vm.sp }
+
+func (vm *VM) readLine() (string, error) {
+	src := vm.In
+	if src == nil {
+		src = os.Stdin
+	}
+	if vm.inReader == nil || vm.inSource != src {
+		vm.inReader = bufio.NewReader(src)
+		vm.inSource = src
+	}
+	line, err := vm.inReader.ReadString('\n')
+	if err != nil && err != io.EOF {
+		return "", err
+	}
+	line = strings.TrimRight(line, "\r\n")
+	return line, nil
+}
 
 func nameOf(names []string, slot int) string {
 	if slot >= 0 && slot < len(names) {
@@ -195,11 +219,117 @@ func (vm *VM) Run() (err error) {
 			vm.frames[vm.framesIndex] = NewFunctionFrame(fn, base)
 			vm.framesIndex++
 
+		case code.OpCallBuiltin:
+			bIdx := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
+			frame.ip += 2
+			b, ok := stdlib.ByIndex(bIdx)
+			if !ok {
+				return vm.fail("call to unknown built-in #%d (compiler bug)", bIdx)
+			}
+			nArgs := len(b.Params)
+			if vm.sp < nArgs {
+				return vm.fail("missing call arguments (compiler bug)")
+			}
+			args := make([]object.Object, nArgs)
+			copy(args, vm.stack[vm.sp-nArgs:vm.sp])
+			vm.sp -= nArgs
+			res, err := b.Fn(args...)
+			if err != nil {
+				return vm.fail("%s", err)
+			}
+			vm.push(res)
+
 		case code.OpReturn:
 			result := vm.pop()
 			vm.sp = frame.basePointer
 			vm.framesIndex--
 			vm.push(result)
+
+		case code.OpBuildList:
+			n := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
+			frame.ip += 2
+			if vm.sp < n {
+				return vm.fail("stack underflow (compiler bug)")
+			}
+			elems := make([]object.Object, n)
+			copy(elems, vm.stack[vm.sp-n:vm.sp])
+			vm.sp -= n
+			vm.push(&object.List{Elements: elems})
+
+		case code.OpBuildMap:
+			n := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
+			frame.ip += 2
+			total := n * 2
+			if vm.sp < total {
+				return vm.fail("stack underflow (compiler bug)")
+			}
+			start := vm.sp - total
+			pairs := make(map[object.MapKey]object.MapPair, n)
+			for i := 0; i < total; i += 2 {
+				kObj := vm.stack[start+i]
+				vObj := vm.stack[start+i+1]
+				mk, err := object.MakeMapKey(kObj)
+				if err != nil {
+					vm.sp = start
+					return vm.fail("%s", err)
+				}
+				pairs[mk] = object.MapPair{Key: kObj, Value: vObj}
+			}
+			vm.sp = start
+			vm.push(&object.Map{Pairs: pairs})
+
+		case code.OpIndex:
+			idx := vm.pop()
+			target := vm.pop()
+			res, err := object.Index(target, idx)
+			if err != nil {
+				return vm.fail("%s", err)
+			}
+			vm.push(res)
+
+		case code.OpSetIndex:
+			val := vm.pop()
+			idx := vm.pop()
+			target := vm.pop()
+			if err := object.SetIndex(target, idx, val); err != nil {
+				return vm.fail("%s", err)
+			}
+
+		case code.OpIterInit:
+			col := vm.pop()
+			items, err := object.IterableItems(col)
+			if err != nil {
+				return vm.fail("%s", err)
+			}
+			vm.push(&object.Iterator{Items: items})
+
+		case code.OpIterNext:
+			jumpDone := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
+			frame.ip += 2
+			if vm.sp == 0 {
+				return vm.fail("stack underflow (compiler bug)")
+			}
+			it, ok := vm.stack[vm.sp-1].(*object.Iterator)
+			if !ok {
+				return vm.fail("expected iterator on stack (compiler bug)")
+			}
+			if it.Index >= len(it.Items) {
+				vm.pop()
+				frame.ip = jumpDone - 1
+			} else {
+				item := it.Items[it.Index]
+				it.Index++
+				vm.push(item)
+			}
+
+		case code.OpAsk:
+			prompt := vm.pop()
+			fmt.Fprint(vm.Out, object.Display(prompt))
+			line, err := vm.readLine()
+			if err != nil {
+				return vm.fail("could not read input: %s", err)
+			}
+			vm.push(&object.String{Value: line})
 
 		case code.OpAdd, code.OpSub, code.OpMul, code.OpDiv, code.OpMod:
 			right := vm.pop()

@@ -26,6 +26,7 @@ const (
 	precSum
 	precProduct
 	precPrefix
+	precIndex
 )
 
 var precedences = map[token.Type]int{
@@ -42,6 +43,7 @@ var precedences = map[token.Type]int{
 	token.MULTIPLY:      precProduct,
 	token.DIVIDE:        precProduct,
 	token.MODULO:        precProduct,
+	token.LBRACKET:      precIndex,
 }
 
 var operators = map[token.Type]string{
@@ -82,23 +84,27 @@ func New(l *lexer.Lexer) *Parser {
 		Errors: []string{},
 	}
 	p.prefixParseFns = map[token.Type]func() ast.Expression{
-		token.IDENT:   p.parseIdentifier,
-		token.NUMBER:  p.parseIntegerLiteral,
-		token.FLOAT:   p.parseFloatLiteral,
-		token.STRING:  p.parseStringLiteral,
-		token.TRUE:    p.parseBooleanLiteral,
-		token.FALSE:   p.parseBooleanLiteral,
-		token.NOTHING: p.parseNothingLiteral,
-		token.MINUS:   p.parsePrefixExpression,
-		token.NOT:     p.parsePrefixExpression,
-		token.LPAREN:  p.parseGroupedExpression,
-		token.CALL:    p.parseCallExpression,
+		token.IDENT:    p.parseIdentifier,
+		token.NUMBER:   p.parseIntegerLiteral,
+		token.FLOAT:    p.parseFloatLiteral,
+		token.STRING:   p.parseStringLiteral,
+		token.TRUE:     p.parseBooleanLiteral,
+		token.FALSE:    p.parseBooleanLiteral,
+		token.NOTHING:  p.parseNothingLiteral,
+		token.MINUS:    p.parsePrefixExpression,
+		token.NOT:      p.parsePrefixExpression,
+		token.LPAREN:   p.parseGroupedExpression,
+		token.LBRACKET: p.parseListLiteral,
+		token.LBRACE:   p.parseMapLiteral,
+		token.CALL:     p.parseCallExpression,
+		token.ASK:      p.parseAskExpression,
 	}
 
 	p.infixParseFns = make(map[token.Type]func(ast.Expression) ast.Expression)
 	for tt := range operators {
 		p.infixParseFns[tt] = p.parseInfixExpression
 	}
+	p.infixParseFns[token.LBRACKET] = p.parseIndexExpression
 
 	p.nextToken()
 	p.nextToken()
@@ -136,6 +142,8 @@ func closerText(t token.Type) string {
 		return "end repeat"
 	case token.END_DEFINE:
 		return "end define"
+	case token.END_EACH:
+		return "end each"
 	}
 	return "stop here"
 }
@@ -143,6 +151,12 @@ func closerText(t token.Type) string {
 func (p *Parser) nextToken() {
 	p.curToken = p.peekToken
 	p.peekToken = p.l.NextToken()
+}
+
+func (p *Parser) skipPeekNewlines() {
+	for p.peekToken.Type == token.DELIMITER && p.peekToken.Literal == "\n" {
+		p.nextToken()
+	}
 }
 
 func (p *Parser) enter() bool {
@@ -180,10 +194,14 @@ func (p *Parser) parseStatement() ast.Statement {
 		return p.parseVarDeclaration()
 	case token.LOOP_START, token.LOOP_UNTIL:
 		return p.parseLoopBlock()
+	case token.FOR_EACH:
+		return p.parseForEach()
 	case token.IF_CONDITION:
 		return p.parseIfCondition()
 	case token.SHOW:
 		return p.parseShow()
+	case token.USE:
+		return p.parseUse()
 	case token.DEFINE:
 		return p.parseFunctionDefinition()
 	case token.GIVE_BACK:
@@ -194,6 +212,9 @@ func (p *Parser) parseStatement() ast.Statement {
 		if p.peekToken.Type == token.ASSIGN {
 			return p.parseAssignment()
 		}
+		if p.peekToken.Type == token.LBRACKET {
+			return p.parseIndexAssignment()
+		}
 		p.errorAt(p.curToken, "unexpected '%s'; to change a variable write: %s is now <value>.", p.curToken.Literal, p.curToken.Literal)
 		p.panicModeRecovery()
 		return nil
@@ -201,7 +222,7 @@ func (p *Parser) parseStatement() ast.Statement {
 		p.errorAt(p.curToken, "'%s' has no matching 'check if' (a check can have only one 'otherwise', and it must come last)", p.curToken.Literal)
 		p.panicModeRecovery()
 		return nil
-	case token.END_CHECK, token.END_REPEAT, token.END_DEFINE, token.END_BLOCK:
+	case token.END_CHECK, token.END_REPEAT, token.END_DEFINE, token.END_EACH, token.END_BLOCK:
 		p.errorAt(p.curToken, "'%s' has no matching block to close", p.curToken.Literal)
 		p.panicModeRecovery()
 		return nil
@@ -236,8 +257,12 @@ func (p *Parser) expectName(what, after string) bool {
 	return false
 }
 
+func (p *Parser) peekIsWord(word string) bool {
+	return p.peekToken.Type == token.IDENT && strings.EqualFold(p.peekToken.Literal, word)
+}
+
 func (p *Parser) peekIsWith() bool {
-	return p.peekToken.Type == token.IDENT && strings.EqualFold(p.peekToken.Literal, "with")
+	return p.peekIsWord("with")
 }
 
 func (p *Parser) parseVarDeclaration() ast.Statement {
@@ -281,6 +306,52 @@ func (p *Parser) parseAssignment() ast.Statement {
 	return stmt
 }
 
+func (p *Parser) parseIndexAssignment() ast.Statement {
+	startTok := p.curToken
+	var target ast.Expression = p.parseIdentifier()
+	var lastIndex ast.Expression
+
+	for p.peekToken.Type == token.LBRACKET {
+		p.nextToken()
+		open := p.curToken
+		p.nextToken()
+		idx := p.parseExpression(precLowest)
+		if idx == nil {
+			p.panicModeRecovery()
+			return nil
+		}
+		if !p.expectPeek(token.RBRACKET) {
+			p.errorAt(open, "this '[' is never closed; expected ']' but found %s", describe(p.peekToken))
+			p.panicModeRecovery()
+			return nil
+		}
+		if p.peekToken.Type == token.LBRACKET {
+			target = &ast.IndexExpression{Token: open, Left: target, Index: idx}
+		} else {
+			lastIndex = idx
+			break
+		}
+	}
+
+	if p.peekToken.Type != token.ASSIGN {
+		p.errorAt(p.peekToken, "expected 'is now' or 'set to' after index assignment target but found %s", describe(p.peekToken))
+		p.panicModeRecovery()
+		return nil
+	}
+	p.nextToken()
+	p.nextToken()
+
+	val := p.parseExpression(precLowest)
+	if val == nil {
+		p.panicModeRecovery()
+		return nil
+	}
+	if !p.endStatement() {
+		return nil
+	}
+	return &ast.IndexAssignStatement{Token: startTok, Target: target, Index: lastIndex, Value: val}
+}
+
 func (p *Parser) parseShow() ast.Statement {
 	stmt := &ast.ShowStatement{Token: p.curToken}
 	p.nextToken()
@@ -290,6 +361,75 @@ func (p *Parser) parseShow() ast.Statement {
 		p.panicModeRecovery()
 		return nil
 	}
+	if !p.endStatement() {
+		return nil
+	}
+	return stmt
+}
+
+func (p *Parser) parseUse() ast.Statement {
+	stmt := &ast.UseStatement{Token: p.curToken}
+	misplaced := p.blockDepth > 0
+
+	if !p.expectPeek(token.STRING) {
+		p.errorAt(p.peekToken, "expected a module name or file path in quotes after 'use' but found %s", describe(p.peekToken))
+		p.panicModeRecovery()
+		return nil
+	}
+	stmt.Path = p.curToken.Literal
+
+	if p.peekIsWord("as") {
+		p.nextToken()
+		if !p.expectName("a module alias", "as") {
+			p.panicModeRecovery()
+			return nil
+		}
+		stmt.Alias = p.curToken.Literal
+	}
+
+	if !p.endStatement() {
+		return nil
+	}
+	if misplaced {
+		p.errorAt(stmt.Token, "'use' can only be used at the top level of a program")
+		return nil
+	}
+	return stmt
+}
+
+func (p *Parser) parseForEach() ast.Statement {
+	stmt := &ast.ForEachStatement{Token: p.curToken}
+
+	if !p.expectName("a variable name", stmt.Token.Literal) {
+		p.panicModeRecovery()
+		return nil
+	}
+	stmt.ItemName = p.curToken.Literal
+
+	if !p.peekIsWord("in") {
+		p.errorAt(p.peekToken, "expected 'in' after '%s' in 'for each' but found %s", stmt.ItemName, describe(p.peekToken))
+		p.panicModeRecovery()
+		return nil
+	}
+	p.nextToken()
+	p.nextToken()
+
+	stmt.Collection = p.parseExpression(precLowest)
+	if stmt.Collection == nil {
+		p.panicModeRecovery()
+		return nil
+	}
+	if !p.endStatement() {
+		return nil
+	}
+	p.nextToken()
+
+	body, ok := p.parseBlock(stmt.Token, token.END_EACH)
+	if !ok {
+		return nil
+	}
+	stmt.Body = body
+
 	if !p.endStatement() {
 		return nil
 	}
@@ -490,7 +630,7 @@ func (p *Parser) parseBlock(opener token.Token, closer token.Type, extra ...toke
 			return body, false
 		case t == closer || t == token.END_BLOCK || contains(extra, t):
 			return body, true
-		case t == token.END_CHECK || t == token.END_REPEAT || t == token.END_DEFINE:
+		case t == token.END_CHECK || t == token.END_REPEAT || t == token.END_DEFINE || t == token.END_EACH:
 			p.errorAt(p.curToken, "expected '%s' to close the '%s' block from line %d, but found '%s'",
 				closerText(closer), opener.Literal, opener.Line, p.curToken.Literal)
 			return body, false
@@ -509,7 +649,7 @@ func (p *Parser) parseBlock(opener token.Token, closer token.Type, extra ...toke
 }
 
 func isCloser(t token.Type) bool {
-	return t == token.END_CHECK || t == token.END_REPEAT || t == token.END_DEFINE || t == token.END_BLOCK
+	return t == token.END_CHECK || t == token.END_REPEAT || t == token.END_DEFINE || t == token.END_EACH || t == token.END_BLOCK
 }
 
 func contains(list []token.Type, t token.Type) bool {
@@ -607,6 +747,16 @@ func (p *Parser) parsePrefixExpression() ast.Expression {
 	return expr
 }
 
+func (p *Parser) parseAskExpression() ast.Expression {
+	expr := &ast.AskExpression{Token: p.curToken}
+	p.nextToken()
+	expr.Prompt = p.parseExpression(precPrefix)
+	if expr.Prompt == nil {
+		return nil
+	}
+	return expr
+}
+
 func (p *Parser) parseGroupedExpression() ast.Expression {
 	open := p.curToken
 	p.nextToken()
@@ -621,12 +771,120 @@ func (p *Parser) parseGroupedExpression() ast.Expression {
 	return exp
 }
 
+func (p *Parser) parseListLiteral() ast.Expression {
+	open := p.curToken
+	lit := &ast.ListLiteral{Token: open, Elements: []ast.Expression{}}
+
+	p.skipPeekNewlines()
+	if p.peekToken.Type == token.RBRACKET {
+		p.nextToken()
+		return lit
+	}
+
+	for {
+		p.skipPeekNewlines()
+		p.nextToken()
+		el := p.parseExpression(precLowest)
+		if el == nil {
+			return nil
+		}
+		lit.Elements = append(lit.Elements, el)
+
+		p.skipPeekNewlines()
+		if p.peekToken.Type == token.COMMA {
+			p.nextToken()
+			p.skipPeekNewlines()
+			if p.peekToken.Type == token.RBRACKET {
+				p.nextToken()
+				return lit
+			}
+			continue
+		}
+		if p.peekToken.Type == token.RBRACKET {
+			p.nextToken()
+			return lit
+		}
+		p.errorAt(open, "this '[' is never closed; expected ',' or ']' but found %s", describe(p.peekToken))
+		return nil
+	}
+}
+
+func (p *Parser) parseMapLiteral() ast.Expression {
+	open := p.curToken
+	lit := &ast.MapLiteral{Token: open}
+
+	p.skipPeekNewlines()
+	if p.peekToken.Type == token.RBRACE {
+		p.nextToken()
+		return lit
+	}
+
+	for {
+		p.skipPeekNewlines()
+		p.nextToken()
+		key := p.parseExpression(precLowest)
+		if key == nil {
+			return nil
+		}
+		if !p.expectPeek(token.COLON) {
+			p.errorAt(p.peekToken, "expected ':' after map key but found %s", describe(p.peekToken))
+			return nil
+		}
+		p.nextToken()
+		val := p.parseExpression(precLowest)
+		if val == nil {
+			return nil
+		}
+		lit.Keys = append(lit.Keys, key)
+		lit.Values = append(lit.Values, val)
+
+		p.skipPeekNewlines()
+		if p.peekToken.Type == token.COMMA {
+			p.nextToken()
+			p.skipPeekNewlines()
+			if p.peekToken.Type == token.RBRACE {
+				p.nextToken()
+				return lit
+			}
+			continue
+		}
+		if p.peekToken.Type == token.RBRACE {
+			p.nextToken()
+			return lit
+		}
+		p.errorAt(open, "this '{' is never closed; expected ',' or '}' but found %s", describe(p.peekToken))
+		return nil
+	}
+}
+
+func (p *Parser) parseIndexExpression(left ast.Expression) ast.Expression {
+	open := p.curToken
+	p.nextToken()
+	idx := p.parseExpression(precLowest)
+	if idx == nil {
+		return nil
+	}
+	if !p.expectPeek(token.RBRACKET) {
+		p.errorAt(open, "this '[' is never closed; expected ']' but found %s", describe(p.peekToken))
+		return nil
+	}
+	return &ast.IndexExpression{Token: open, Left: left, Index: idx}
+}
+
 func (p *Parser) parseCallExpression() ast.Expression {
 	call := &ast.CallExpression{Token: p.curToken}
 	if !p.expectName("a function name", "call") {
 		return nil
 	}
 	call.Name = p.curToken.Literal
+
+	if p.peekToken.Type == token.DOT {
+		p.nextToken()
+		if !p.expectName("a function name", call.Name+".") {
+			return nil
+		}
+		call.Name = call.Name + "." + p.curToken.Literal
+	}
 
 	if p.peekIsWith() {
 		p.nextToken()

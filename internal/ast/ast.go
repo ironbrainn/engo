@@ -75,6 +75,19 @@ func (a *AssignStatement) String() string {
 	return a.Name + " is now " + a.Value.String() + "."
 }
 
+type IndexAssignStatement struct {
+	Token  token.Token
+	Target Expression
+	Index  Expression
+	Value  Expression
+}
+
+func (ia *IndexAssignStatement) statementNode()       {}
+func (ia *IndexAssignStatement) TokenLiteral() string { return ia.Token.Literal }
+func (ia *IndexAssignStatement) String() string {
+	return ia.Target.String() + "[" + ia.Index.String() + "] is now " + ia.Value.String() + "."
+}
+
 type ShowStatement struct {
 	Token token.Token
 	Value Expression
@@ -104,6 +117,42 @@ func (l *LoopBlockNode) String() string {
 	writeStatements(&out, l.Body)
 	out.WriteString(" }")
 	return out.String()
+}
+
+type ForEachStatement struct {
+	Token      token.Token
+	ItemName   string
+	Collection Expression
+	Body       []Statement
+}
+
+func (fe *ForEachStatement) statementNode()       {}
+func (fe *ForEachStatement) TokenLiteral() string { return fe.Token.Literal }
+func (fe *ForEachStatement) String() string {
+	var out bytes.Buffer
+	out.WriteString("for each ")
+	out.WriteString(fe.ItemName)
+	out.WriteString(" in ")
+	out.WriteString(fe.Collection.String())
+	out.WriteString(" { ")
+	writeStatements(&out, fe.Body)
+	out.WriteString(" }")
+	return out.String()
+}
+
+type UseStatement struct {
+	Token token.Token
+	Path  string
+	Alias string
+}
+
+func (u *UseStatement) statementNode()       {}
+func (u *UseStatement) TokenLiteral() string { return u.Token.Literal }
+func (u *UseStatement) String() string {
+	if u.Alias != "" {
+		return "use \"" + u.Path + "\" as " + u.Alias + "."
+	}
+	return "use \"" + u.Path + "\"."
 }
 
 type IfConditionNode struct {
@@ -211,6 +260,72 @@ func (c *CallExpression) String() string {
 	}
 	out.WriteString(")")
 	return out.String()
+}
+
+type ListLiteral struct {
+	Token    token.Token
+	Elements []Expression
+}
+
+func (l *ListLiteral) expressionNode()      {}
+func (l *ListLiteral) TokenLiteral() string { return l.Token.Literal }
+func (l *ListLiteral) String() string {
+	var out bytes.Buffer
+	out.WriteByte('[')
+	for i, el := range l.Elements {
+		if i > 0 {
+			out.WriteString(", ")
+		}
+		out.WriteString(el.String())
+	}
+	out.WriteByte(']')
+	return out.String()
+}
+
+type MapLiteral struct {
+	Token  token.Token
+	Keys   []Expression
+	Values []Expression
+}
+
+func (m *MapLiteral) expressionNode()      {}
+func (m *MapLiteral) TokenLiteral() string { return m.Token.Literal }
+func (m *MapLiteral) String() string {
+	var out bytes.Buffer
+	out.WriteByte('{')
+	for i := range m.Keys {
+		if i > 0 {
+			out.WriteString(", ")
+		}
+		out.WriteString(m.Keys[i].String())
+		out.WriteString(": ")
+		out.WriteString(m.Values[i].String())
+	}
+	out.WriteByte('}')
+	return out.String()
+}
+
+type IndexExpression struct {
+	Token token.Token
+	Left  Expression
+	Index Expression
+}
+
+func (ie *IndexExpression) expressionNode()      {}
+func (ie *IndexExpression) TokenLiteral() string { return ie.Token.Literal }
+func (ie *IndexExpression) String() string {
+	return "(" + ie.Left.String() + "[" + ie.Index.String() + "])"
+}
+
+type AskExpression struct {
+	Token  token.Token
+	Prompt Expression
+}
+
+func (ae *AskExpression) expressionNode()      {}
+func (ae *AskExpression) TokenLiteral() string { return ae.Token.Literal }
+func (ae *AskExpression) String() string {
+	return "(ask " + ae.Prompt.String() + ")"
 }
 
 type Identifier struct {

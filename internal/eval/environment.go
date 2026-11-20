@@ -1,8 +1,10 @@
 package eval
 
 import (
+	"bufio"
 	"io"
 	"os"
+	"strings"
 	"sync"
 
 	"engo/internal/ast"
@@ -13,6 +15,9 @@ type Environment struct {
 	mu        sync.RWMutex
 	store     map[string]object.Object
 	outer     *Environment
+	In        io.Reader
+	inReader  *bufio.Reader
+	inSource  io.Reader
 	Out       io.Writer
 	functions map[string]*ast.FunctionDefinition
 	callDepth int
@@ -26,6 +31,7 @@ func NewEnclosedEnvironment(outer *Environment) *Environment {
 	env := NewEnvironment()
 	env.outer = outer
 	env.Out = outer.Out
+	env.In = outer.In
 	return env
 }
 
@@ -41,6 +47,23 @@ func (e *Environment) Writer() io.Writer {
 		return e.Out
 	}
 	return os.Stdout
+}
+
+func (e *Environment) ReadLine() (string, error) {
+	root := e.Root()
+	src := root.In
+	if src == nil {
+		src = os.Stdin
+	}
+	if root.inReader == nil || root.inSource != src {
+		root.inReader = bufio.NewReader(src)
+		root.inSource = src
+	}
+	line, err := root.inReader.ReadString('\n')
+	if err != nil && err != io.EOF {
+		return "", err
+	}
+	return strings.TrimRight(line, "\r\n"), nil
 }
 
 func (e *Environment) HasOwn(name string) bool {

@@ -1,0 +1,194 @@
+package loader
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"engo/internal/ast"
+	"engo/internal/lexer"
+	"engo/internal/parser"
+	"engo/internal/stdlib"
+)
+
+type loaderState struct {
+	loading map[string]bool
+	loaded  map[string]bool
+}
+
+func Resolve(program *ast.Program, baseDir string) (*ast.Program, error) {
+	if program == nil {
+		return nil, nil
+	}
+	st := &loaderState{
+		loading: map[string]bool{},
+		loaded:  map[string]bool{},
+	}
+	stmts, err := st.resolveStatements(program.Statements, baseDir)
+	if err != nil {
+		return nil, err
+	}
+	return &ast.Program{Statements: stmts}, nil
+}
+
+func (st *loaderState) resolveStatements(stmts []ast.Statement, baseDir string) ([]ast.Statement, error) {
+	out := make([]ast.Statement, 0, len(stmts))
+	for _, stmt := range stmts {
+		u, ok := stmt.(*ast.UseStatement)
+		if !ok {
+			out = append(out, stmt)
+			continue
+		}
+		if stdlib.IsStdlibModule(u.Path) {
+			if u.Alias != "" {
+				return nil, fmt.Errorf("line %d:%d: cannot alias built-in module '%s'", u.Token.Line, u.Token.Col, u.Path)
+			}
+			continue
+		}
+		imported, err := st.loadFile(u, baseDir)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, imported...)
+	}
+	return out, nil
+}
+
+func (st *loaderState) loadFile(u *ast.UseStatement, baseDir string) ([]ast.Statement, error) {
+	target := u.Path
+	if !filepath.IsAbs(target) {
+		if baseDir == "" {
+			baseDir = "."
+		}
+		target = filepath.Join(baseDir, target)
+	}
+	if _, err := os.Stat(target); err != nil && !strings.HasSuffix(target, ".eng") {
+		withExt := target + ".eng"
+		if _, err2 := os.Stat(withExt); err2 == nil {
+			target = withExt
+		}
+	}
+	abs, err := filepath.Abs(target)
+	if err != nil {
+		return nil, fmt.Errorf("line %d:%d: could not resolve module '%s': %s", u.Token.Line, u.Token.Col, u.Path, err)
+	}
+	key := abs + "|" + u.Alias
+	if st.loading[abs] {
+		return nil, fmt.Errorf("line %d:%d: circular import detected for '%s'", u.Token.Line, u.Token.Col, u.Path)
+	}
+	if st.loaded[key] {
+		return nil, nil
+	}
+
+	src, err := os.ReadFile(abs)
+	if err != nil {
+		return nil, fmt.Errorf("line %d:%d: could not load module '%s': %s", u.Token.Line, u.Token.Col, u.Path, err)
+	}
+
+	p := parser.New(lexer.New(string(src)))
+	modProg := p.ParseProgram()
+	if len(p.Errors) > 0 {
+		return nil, fmt.Errorf("syntax error in module '%s':\n  %s", u.Path, strings.Join(p.Errors, "\n  "))
+	}
+
+	st.loading[abs] = true
+	resolved, err := st.resolveStatements(modProg.Statements, filepath.Dir(abs))
+	delete(st.loading, abs)
+	if err != nil {
+		return nil, err
+	}
+	st.loaded[key] = true
+
+	if u.Alias != "" {
+		return namespaceStatements(resolved, u.Alias), nil
+	}
+	return resolved, nil
+}
+
+func namespaceStatements(stmts []ast.Statement, alias string) []ast.Statement {
+	localFns := map[string]bool{}
+	for _, s := range stmts {
+		if def, ok := s.(*ast.FunctionDefinition); ok {
+			localFns[def.Name] = true
+		}
+	}
+	for _, s := range stmts {
+		if def, ok := s.(*ast.FunctionDefinition); ok {
+			def.Name = alias + "." + def.Name
+			rewriteStmts(def.Body, localFns, alias)
+		} else {
+			rewriteStmt(s, localFns, alias)
+		}
+	}
+	return stmts
+}
+
+func rewriteStmts(stmts []ast.Statement, localFns map[string]bool, alias string) {
+	for _, s := range stmts {
+		rewriteStmt(s, localFns, alias)
+	}
+}
+
+func rewriteStmt(s ast.Statement, localFns map[string]bool, alias string) {
+	switch n := s.(type) {
+	case *ast.VarDeclarationNode:
+		rewriteExpr(n.Value, localFns, alias)
+	case *ast.AssignStatement:
+		rewriteExpr(n.Value, localFns, alias)
+	case *ast.IndexAssignStatement:
+		rewriteExpr(n.Target, localFns, alias)
+		rewriteExpr(n.Index, localFns, alias)
+		rewriteExpr(n.Value, localFns, alias)
+	case *ast.ShowStatement:
+		rewriteExpr(n.Value, localFns, alias)
+	case *ast.ExpressionStatement:
+		rewriteExpr(n.Expression, localFns, alias)
+	case *ast.GiveBackStatement:
+		rewriteExpr(n.Value, localFns, alias)
+	case *ast.LoopBlockNode:
+		rewriteExpr(n.Condition, localFns, alias)
+		rewriteStmts(n.Body, localFns, alias)
+	case *ast.ForEachStatement:
+		rewriteExpr(n.Collection, localFns, alias)
+		rewriteStmts(n.Body, localFns, alias)
+	case *ast.IfConditionNode:
+		rewriteExpr(n.Condition, localFns, alias)
+		rewriteStmts(n.Consequent, localFns, alias)
+		rewriteStmts(n.Alternative, localFns, alias)
+	}
+}
+
+func rewriteExpr(e ast.Expression, localFns map[string]bool, alias string) {
+	if e == nil {
+		return
+	}
+	switch n := e.(type) {
+	case *ast.CallExpression:
+		if localFns[n.Name] {
+			n.Name = alias + "." + n.Name
+		}
+		for _, a := range n.Arguments {
+			rewriteExpr(a, localFns, alias)
+		}
+	case *ast.ListLiteral:
+		for _, el := range n.Elements {
+			rewriteExpr(el, localFns, alias)
+		}
+	case *ast.MapLiteral:
+		for i := range n.Keys {
+			rewriteExpr(n.Keys[i], localFns, alias)
+			rewriteExpr(n.Values[i], localFns, alias)
+		}
+	case *ast.IndexExpression:
+		rewriteExpr(n.Left, localFns, alias)
+		rewriteExpr(n.Index, localFns, alias)
+	case *ast.AskExpression:
+		rewriteExpr(n.Prompt, localFns, alias)
+	case *ast.PrefixExpression:
+		rewriteExpr(n.Right, localFns, alias)
+	case *ast.InfixExpression:
+		rewriteExpr(n.Left, localFns, alias)
+		rewriteExpr(n.Right, localFns, alias)
+	}
+}

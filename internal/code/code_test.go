@@ -26,7 +26,7 @@ func TestDisassemblerTerminatesOnBadBytecode(t *testing.T) {
 }
 
 func TestEveryOpcodeHasADefinition(t *testing.T) {
-	for op := OpConstant; op <= OpReturn; op++ {
+	for op := OpConstant; op <= OpCallBuiltin; op++ {
 		if DefinitionOf(op) == nil {
 			t.Errorf("opcode %d has no definition", op)
 		}
