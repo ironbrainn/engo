@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+          cache: false
       - name: Check formatting
         shell: bash
         run: |
@@ -29,7 +30,11 @@ jobs:
           fi
       - name: Vet
         run: go vet ./...
-      - name: Test
+      - name: Test (Unix)
+        if: runner.os != 'Windows'
         run: go test -race ./...
+      - name: Test (Windows)
+        if: runner.os == 'Windows'
+        run: go test ./...
       - name: Build CLI
         run: go build ./cmd/engo
