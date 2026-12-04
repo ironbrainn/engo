@@ -140,6 +140,41 @@ func (fe *ForEachStatement) String() string {
 	return out.String()
 }
 
+type TryStatement struct {
+	Token     token.Token
+	Body      []Statement
+	ErrorName string
+	Handler   []Statement
+}
+
+func (ts *TryStatement) statementNode()       {}
+func (ts *TryStatement) TokenLiteral() string { return ts.Token.Literal }
+func (ts *TryStatement) String() string {
+	var out bytes.Buffer
+	out.WriteString("try { ")
+	writeStatements(&out, ts.Body)
+	out.WriteString(" } on error")
+	if ts.ErrorName != "" {
+		out.WriteString(" as ")
+		out.WriteString(ts.ErrorName)
+	}
+	out.WriteString(" { ")
+	writeStatements(&out, ts.Handler)
+	out.WriteString(" }")
+	return out.String()
+}
+
+type RaiseStatement struct {
+	Token token.Token
+	Value Expression
+}
+
+func (rs *RaiseStatement) statementNode()       {}
+func (rs *RaiseStatement) TokenLiteral() string { return rs.Token.Literal }
+func (rs *RaiseStatement) String() string {
+	return "raise " + rs.Value.String() + "."
+}
+
 type UseStatement struct {
 	Token token.Token
 	Path  string

@@ -46,9 +46,12 @@ const (
 	OpIterNext
 	OpAsk
 	OpCallBuiltin
+	OpPushHandler
+	OpPopHandler
+	OpRaise
 )
 
-const MaxOperand = 0xFFFF
+const MaxOperand = 0x7FFFFFFF
 
 type Definition struct {
 	Name          string
@@ -56,13 +59,13 @@ type Definition struct {
 }
 
 var definitions = map[Opcode]*Definition{
-	OpConstant:    {"OpConstant", []int{2}},
+	OpConstant:    {"OpConstant", []int{4}},
 	OpTrue:        {"OpTrue", []int{}},
 	OpFalse:       {"OpFalse", []int{}},
 	OpNull:        {"OpNull", []int{}},
-	OpSetVar:      {"OpSetVar", []int{2}},
-	OpGetVar:      {"OpGetVar", []int{2}},
-	OpClearVar:    {"OpClearVar", []int{2}},
+	OpSetVar:      {"OpSetVar", []int{4}},
+	OpGetVar:      {"OpGetVar", []int{4}},
+	OpClearVar:    {"OpClearVar", []int{4}},
 	OpAdd:         {"OpAdd", []int{}},
 	OpSub:         {"OpSub", []int{}},
 	OpMul:         {"OpMul", []int{}},
@@ -73,23 +76,26 @@ var definitions = map[Opcode]*Definition{
 	OpLessThan:    {"OpLessThan", []int{}},
 	OpNot:         {"OpNot", []int{}},
 	OpMinus:       {"OpMinus", []int{}},
-	OpJumpIfFalse: {"OpJumpIfFalse", []int{2}},
-	OpJump:        {"OpJump", []int{2}},
+	OpJumpIfFalse: {"OpJumpIfFalse", []int{4}},
+	OpJump:        {"OpJump", []int{4}},
 	OpPop:         {"OpPop", []int{}},
 	OpPrint:       {"OpPrint", []int{}},
-	OpGetLocal:    {"OpGetLocal", []int{2}},
-	OpSetLocal:    {"OpSetLocal", []int{2}},
-	OpClearLocal:  {"OpClearLocal", []int{2}},
-	OpCall:        {"OpCall", []int{2}},
+	OpGetLocal:    {"OpGetLocal", []int{4}},
+	OpSetLocal:    {"OpSetLocal", []int{4}},
+	OpClearLocal:  {"OpClearLocal", []int{4}},
+	OpCall:        {"OpCall", []int{4}},
 	OpReturn:      {"OpReturn", []int{}},
-	OpBuildList:   {"OpBuildList", []int{2}},
-	OpBuildMap:    {"OpBuildMap", []int{2}},
+	OpBuildList:   {"OpBuildList", []int{4}},
+	OpBuildMap:    {"OpBuildMap", []int{4}},
 	OpIndex:       {"OpIndex", []int{}},
 	OpSetIndex:    {"OpSetIndex", []int{}},
 	OpIterInit:    {"OpIterInit", []int{}},
-	OpIterNext:    {"OpIterNext", []int{2}},
+	OpIterNext:    {"OpIterNext", []int{4}},
 	OpAsk:         {"OpAsk", []int{}},
-	OpCallBuiltin: {"OpCallBuiltin", []int{2}},
+	OpCallBuiltin: {"OpCallBuiltin", []int{4}},
+	OpPushHandler: {"OpPushHandler", []int{4}},
+	OpPopHandler:  {"OpPopHandler", []int{}},
+	OpRaise:       {"OpRaise", []int{}},
 }
 
 type LineEntry struct {
@@ -154,6 +160,8 @@ func Make(op Opcode, operands ...int) Instruction {
 	for i, o := range operands {
 		width := def.OperandWidths[i]
 		switch width {
+		case 4:
+			binary.BigEndian.PutUint32(instruction[offset:], uint32(o))
 		case 2:
 			binary.BigEndian.PutUint16(instruction[offset:], uint16(o))
 		case 1:
@@ -205,6 +213,8 @@ func ReadOperands(def *Definition, ins Instruction) ([]int, int) {
 
 	for i, width := range def.OperandWidths {
 		switch width {
+		case 4:
+			operands[i] = int(binary.BigEndian.Uint32(ins[offset:]))
 		case 2:
 			operands[i] = int(binary.BigEndian.Uint16(ins[offset:]))
 		case 1:

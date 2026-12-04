@@ -131,3 +131,22 @@ func TestBuildWritesIR(t *testing.T) {
 		t.Errorf("code %d err %q", code, errOut)
 	}
 }
+
+func TestRunSandboxFlags(t *testing.T) {
+	loopFile := writeTemp(t, "spin.eng", "repeat while true.\nend repeat.\n")
+	code, _, errOut := exec(t, "", "run", "--max-steps", "500", loopFile)
+	if code != 1 || !strings.Contains(errOut, "500 steps") {
+		t.Errorf("max-steps: code %d err %q", code, errOut)
+	}
+
+	listFile := writeTemp(t, "big.eng", "create variable named a set to [1, 2, 3, 4].\nshow a.\n")
+	code, _, errOut = exec(t, "", "run", "--max-collection=2", listFile)
+	if code != 1 || !strings.Contains(errOut, "sandbox limit") {
+		t.Errorf("max-collection: code %d err %q", code, errOut)
+	}
+
+	code, _, errOut = exec(t, "", "run", "--timeout=bad", loopFile)
+	if code != 2 || !strings.Contains(errOut, "invalid --timeout") {
+		t.Errorf("bad timeout: code %d err %q", code, errOut)
+	}
+}

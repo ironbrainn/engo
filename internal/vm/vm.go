@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"engo/internal/code"
 	"engo/internal/object"
@@ -14,10 +15,22 @@ import (
 )
 
 const (
-	StackSize   = 1 << 16
-	MaxFrames   = 10000
-	GlobalsSize = code.MaxOperand + 1
+	StackSize          = 1 << 16
+	MaxFrames          = 10000
+	initialGlobalsSize = 256
 )
+
+type Limits struct {
+	MaxSteps          int64
+	Timeout           time.Duration
+	MaxCollectionSize int
+}
+
+type handler struct {
+	frameIndex int
+	sp         int
+	catchIP    int
+}
 
 type vmError struct{ msg string }
 
@@ -32,24 +45,33 @@ type VM struct {
 
 	frames      []*Frame
 	framesIndex int
+	handlers    []handler
 
-	In       io.Reader
-	inReader *bufio.Reader
-	inSource io.Reader
-	Out      io.Writer
-	MaxSteps int64
+	In                io.Reader
+	inReader          *bufio.Reader
+	inSource          io.Reader
+	Out               io.Writer
+	MaxSteps          int64
+	Timeout           time.Duration
+	MaxCollectionSize int
 }
 
 func New(bytecode *code.Bytecode) *VM {
 	vm := &VM{
 		stack:   make([]object.Object, StackSize),
-		globals: make([]object.Object, GlobalsSize),
+		globals: make([]object.Object, initialGlobalsSize),
 		frames:  make([]*Frame, MaxFrames),
 		In:      os.Stdin,
 		Out:     os.Stdout,
 	}
 	vm.LoadProgram(bytecode)
 	return vm
+}
+
+func (vm *VM) SetLimits(l Limits) {
+	vm.MaxSteps = l.MaxSteps
+	vm.Timeout = l.Timeout
+	vm.MaxCollectionSize = l.MaxCollectionSize
 }
 
 func (vm *VM) LoadProgram(bytecode *code.Bytecode) {
@@ -60,9 +82,40 @@ func (vm *VM) LoadProgram(bytecode *code.Bytecode) {
 	vm.frames[0] = NewFrame(bytecode.Instructions, 0)
 	vm.framesIndex = 1
 	vm.sp = 0
+	vm.handlers = vm.handlers[:0]
 }
 
 func (vm *VM) StackDepth() int { return vm.sp }
+
+func (vm *VM) ensureGlobal(slot int) {
+	if slot < len(vm.globals) {
+		return
+	}
+	newSize := len(vm.globals) * 2
+	if newSize <= slot {
+		newSize = slot + 1
+	}
+	grown := make([]object.Object, newSize)
+	copy(grown, vm.globals)
+	vm.globals = grown
+}
+
+func (vm *VM) checkCollection(o object.Object) error {
+	if vm.MaxCollectionSize <= 0 {
+		return nil
+	}
+	switch v := o.(type) {
+	case *object.List:
+		if len(v.Elements) > vm.MaxCollectionSize {
+			return vm.fail("list size %d exceeds sandbox limit (%d)", len(v.Elements), vm.MaxCollectionSize)
+		}
+	case *object.Map:
+		if len(v.Pairs) > vm.MaxCollectionSize {
+			return vm.fail("map size %d exceeds sandbox limit (%d)", len(v.Pairs), vm.MaxCollectionSize)
+		}
+	}
+	return nil
+}
 
 func (vm *VM) readLine() (string, error) {
 	src := vm.In
@@ -104,6 +157,19 @@ func (vm *VM) fail(format string, args ...interface{}) error {
 	return e
 }
 
+func (vm *VM) handleError(msg string) error {
+	if len(vm.handlers) == 0 {
+		return vm.fail("%s", msg)
+	}
+	h := vm.handlers[len(vm.handlers)-1]
+	vm.handlers = vm.handlers[:len(vm.handlers)-1]
+	vm.framesIndex = h.frameIndex
+	vm.sp = h.sp
+	vm.push(&object.String{Value: msg})
+	vm.frames[vm.framesIndex-1].ip = h.catchIP - 1
+	return nil
+}
+
 func (vm *VM) Run() (err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -116,7 +182,12 @@ func (vm *VM) Run() (err error) {
 	}()
 
 	vm.sp = 0
+	vm.handlers = vm.handlers[:0]
 	var steps int64
+	var deadline time.Time
+	if vm.Timeout > 0 {
+		deadline = time.Now().Add(vm.Timeout)
+	}
 
 	for {
 		frame := vm.frames[vm.framesIndex-1]
@@ -133,17 +204,18 @@ func (vm *VM) Run() (err error) {
 		ip := frame.ip
 		op := code.Opcode(ins[ip])
 
-		if vm.MaxSteps > 0 {
-			steps++
-			if steps > vm.MaxSteps {
-				return vm.fail("the program ran for more than %d steps and was stopped (infinite loop?)", vm.MaxSteps)
-			}
+		steps++
+		if vm.MaxSteps > 0 && steps > vm.MaxSteps {
+			return vm.fail("the program ran for more than %d steps and was stopped (infinite loop?)", vm.MaxSteps)
+		}
+		if !deadline.IsZero() && steps&1023 == 0 && time.Now().After(deadline) {
+			return vm.fail("the program exceeded the time limit of %s and was stopped", vm.Timeout)
 		}
 
 		switch op {
 		case code.OpConstant:
-			constIndex := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			constIndex := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			vm.push(vm.constants[constIndex])
 
 		case code.OpTrue:
@@ -156,48 +228,57 @@ func (vm *VM) Run() (err error) {
 			vm.push(object.Nothing)
 
 		case code.OpSetVar:
-			slot := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			slot := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
+			vm.ensureGlobal(slot)
 			vm.globals[slot] = vm.pop()
 
 		case code.OpClearVar:
-			slot := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			slot := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
+			vm.ensureGlobal(slot)
 			vm.globals[slot] = nil
 
 		case code.OpGetVar:
-			slot := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			slot := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
+			vm.ensureGlobal(slot)
 			val := vm.globals[slot]
 			if val == nil {
 				name := nameOf(vm.varNames, slot)
-				return vm.fail("'%s' has no value yet (give it one with: %s is now <value>.)", name, name)
+				if err := vm.handleError(fmt.Sprintf("'%s' has no value yet (give it one with: %s is now <value>.)", name, name)); err != nil {
+					return err
+				}
+				continue
 			}
 			vm.push(val)
 
 		case code.OpSetLocal:
-			slot := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			slot := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			vm.stack[frame.basePointer+slot] = vm.pop()
 
 		case code.OpClearLocal:
-			slot := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			slot := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			vm.stack[frame.basePointer+slot] = nil
 
 		case code.OpGetLocal:
-			slot := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			slot := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			val := vm.stack[frame.basePointer+slot]
 			if val == nil {
 				name := nameOf(frame.fn.LocalNames, slot)
-				return vm.fail("'%s' has no value yet (give it one with: %s is now <value>.)", name, name)
+				if err := vm.handleError(fmt.Sprintf("'%s' has no value yet (give it one with: %s is now <value>.)", name, name)); err != nil {
+					return err
+				}
+				continue
 			}
 			vm.push(val)
 
 		case code.OpCall:
-			fnIndex := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			fnIndex := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			if fnIndex >= len(vm.functions) {
 				return vm.fail("call to unknown function #%d (compiler bug)", fnIndex)
 			}
@@ -220,8 +301,8 @@ func (vm *VM) Run() (err error) {
 			vm.framesIndex++
 
 		case code.OpCallBuiltin:
-			bIdx := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			bIdx := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			b, ok := stdlib.ByIndex(bIdx)
 			if !ok {
 				return vm.fail("call to unknown built-in #%d (compiler bug)", bIdx)
@@ -235,55 +316,102 @@ func (vm *VM) Run() (err error) {
 			vm.sp -= nArgs
 			res, err := b.Fn(args...)
 			if err != nil {
-				return vm.fail("%s", err)
+				if herr := vm.handleError(err.Error()); herr != nil {
+					return herr
+				}
+				continue
+			}
+			if cerr := vm.checkCollection(res); cerr != nil {
+				return cerr
 			}
 			vm.push(res)
 
 		case code.OpReturn:
+			for len(vm.handlers) > 0 && vm.handlers[len(vm.handlers)-1].frameIndex >= vm.framesIndex {
+				vm.handlers = vm.handlers[:len(vm.handlers)-1]
+			}
 			result := vm.pop()
 			vm.sp = frame.basePointer
 			vm.framesIndex--
 			vm.push(result)
 
+		case code.OpPushHandler:
+			catchIP := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
+			vm.handlers = append(vm.handlers, handler{
+				frameIndex: vm.framesIndex,
+				sp:         vm.sp,
+				catchIP:    catchIP,
+			})
+
+		case code.OpPopHandler:
+			if len(vm.handlers) > 0 {
+				vm.handlers = vm.handlers[:len(vm.handlers)-1]
+			}
+
+		case code.OpRaise:
+			val := vm.pop()
+			if err := vm.handleError(object.Display(val)); err != nil {
+				return err
+			}
+
 		case code.OpBuildList:
-			n := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			n := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			if vm.sp < n {
 				return vm.fail("stack underflow (compiler bug)")
 			}
 			elems := make([]object.Object, n)
 			copy(elems, vm.stack[vm.sp-n:vm.sp])
 			vm.sp -= n
-			vm.push(&object.List{Elements: elems})
+			list := &object.List{Elements: elems}
+			if cerr := vm.checkCollection(list); cerr != nil {
+				return cerr
+			}
+			vm.push(list)
 
 		case code.OpBuildMap:
-			n := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			n := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			total := n * 2
 			if vm.sp < total {
 				return vm.fail("stack underflow (compiler bug)")
 			}
 			start := vm.sp - total
 			pairs := make(map[object.MapKey]object.MapPair, n)
+			var keyErr error
 			for i := 0; i < total; i += 2 {
 				kObj := vm.stack[start+i]
 				vObj := vm.stack[start+i+1]
 				mk, err := object.MakeMapKey(kObj)
 				if err != nil {
-					vm.sp = start
-					return vm.fail("%s", err)
+					keyErr = err
+					break
 				}
 				pairs[mk] = object.MapPair{Key: kObj, Value: vObj}
 			}
 			vm.sp = start
-			vm.push(&object.Map{Pairs: pairs})
+			if keyErr != nil {
+				if err := vm.handleError(keyErr.Error()); err != nil {
+					return err
+				}
+				continue
+			}
+			m := &object.Map{Pairs: pairs}
+			if cerr := vm.checkCollection(m); cerr != nil {
+				return cerr
+			}
+			vm.push(m)
 
 		case code.OpIndex:
 			idx := vm.pop()
 			target := vm.pop()
 			res, err := object.Index(target, idx)
 			if err != nil {
-				return vm.fail("%s", err)
+				if herr := vm.handleError(err.Error()); herr != nil {
+					return herr
+				}
+				continue
 			}
 			vm.push(res)
 
@@ -292,20 +420,29 @@ func (vm *VM) Run() (err error) {
 			idx := vm.pop()
 			target := vm.pop()
 			if err := object.SetIndex(target, idx, val); err != nil {
-				return vm.fail("%s", err)
+				if herr := vm.handleError(err.Error()); herr != nil {
+					return herr
+				}
+				continue
+			}
+			if cerr := vm.checkCollection(target); cerr != nil {
+				return cerr
 			}
 
 		case code.OpIterInit:
 			col := vm.pop()
 			items, err := object.IterableItems(col)
 			if err != nil {
-				return vm.fail("%s", err)
+				if herr := vm.handleError(err.Error()); herr != nil {
+					return herr
+				}
+				continue
 			}
 			vm.push(&object.Iterator{Items: items})
 
 		case code.OpIterNext:
-			jumpDone := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			jumpDone := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			if vm.sp == 0 {
 				return vm.fail("stack underflow (compiler bug)")
 			}
@@ -327,7 +464,10 @@ func (vm *VM) Run() (err error) {
 			fmt.Fprint(vm.Out, object.Display(prompt))
 			line, err := vm.readLine()
 			if err != nil {
-				return vm.fail("could not read input: %s", err)
+				if herr := vm.handleError(fmt.Sprintf("could not read input: %s", err)); herr != nil {
+					return herr
+				}
+				continue
 			}
 			vm.push(&object.String{Value: line})
 
@@ -336,7 +476,13 @@ func (vm *VM) Run() (err error) {
 			left := vm.pop()
 			res, err := object.Arith(arithOps[op], left, right)
 			if err != nil {
-				return vm.fail("%s", err)
+				if herr := vm.handleError(err.Error()); herr != nil {
+					return herr
+				}
+				continue
+			}
+			if cerr := vm.checkCollection(res); cerr != nil {
+				return cerr
 			}
 			vm.push(res)
 
@@ -345,7 +491,10 @@ func (vm *VM) Run() (err error) {
 			left := vm.pop()
 			res, err := object.Compare(compareOps[op], left, right)
 			if err != nil {
-				return vm.fail("%s", err)
+				if herr := vm.handleError(err.Error()); herr != nil {
+					return herr
+				}
+				continue
 			}
 			vm.push(res)
 
@@ -355,17 +504,20 @@ func (vm *VM) Run() (err error) {
 		case code.OpMinus:
 			res, err := object.Negate(vm.pop())
 			if err != nil {
-				return vm.fail("%s", err)
+				if herr := vm.handleError(err.Error()); herr != nil {
+					return herr
+				}
+				continue
 			}
 			vm.push(res)
 
 		case code.OpJump:
-			pos := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
+			pos := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
 			frame.ip = pos - 1
 
 		case code.OpJumpIfFalse:
-			pos := int(binary.BigEndian.Uint16(ins[ip+1 : ip+3]))
-			frame.ip += 2
+			pos := int(binary.BigEndian.Uint32(ins[ip+1 : ip+5]))
+			frame.ip += 4
 			if !object.IsTruthy(vm.pop()) {
 				frame.ip = pos - 1
 			}

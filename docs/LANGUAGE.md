@@ -1,14 +1,14 @@
-# The Engo Language (v0.4)
+# The Engo Language (v0.5)
 
 Engo programs read like English sentences. Every statement ends with a period
 (or a line break). Keywords are case-insensitive; variable names are not.
 
 ```
-create variable named scores set to [80, 95, 70].
-call push with scores and 100.
-for each s in scores.
-    show s.
-end each.
+try.
+    show 10 divided by 0.
+on error as err.
+    show "caught: " plus err.
+end try.
 ```
 
 ## Statements
@@ -24,15 +24,27 @@ end each.
 | Loop | `repeat while <cond>.` … `end repeat.` runs while the condition is true |
 | Loop | `repeat until <cond>.` … `end repeat.` runs until the condition becomes true |
 | For each | `for each item in <collection>.` … `end each.` iterates over a list, text, or map keys |
+| Error handling | `try.` … `on error [as err].` … `end try.` |
+| Raise | `raise <message>.` raises a runtime error |
 | Define | `define name.` / `define name with a and b.` … `end define.` |
 | Return | `give back <value>.` / `give back.` (only inside a function) |
 | Call | `call name.` / `call name with 1 and 2.` / `call module.name with ...` |
 | Import | `use "math".` / `use "helpers.eng".` / `use "helpers.eng" as h.` |
 
-`stop here.` closes any block. A whole `check if / otherwise check if / otherwise`
-chain shares a single `end check.` Blocks may nest freely. `named`/`called` are
-skipped only directly after `create variable`, and `please` only at the start
-of a statement; everywhere else they are ordinary names.
+`stop here.` closes any block (except the `try` half before `on error`). A whole
+`check if / otherwise check if / otherwise` chain shares a single `end check.`
+Blocks may nest freely. `named`/`called` are skipped only directly after
+`create variable`, and `please` only at the start of a statement; everywhere
+else they are ordinary names.
+
+## Error Handling and Sandbox Limits
+
+- `try.` runs its body until it finishes or hits a runtime error. If a runtime error occurs (including inside called functions or from `raise <expr>.`), execution jumps to `on error.` and optionally binds the error message text to `<err>` via `on error as err.`.
+- Sandbox limits (`--max-steps`, `--timeout`, `--max-collection`) and stack/call-depth limits are enforced unconditionally and cannot be caught by `try ... on error`.
+
+```
+engo run --max-steps 100000 --timeout 2s --max-collection 10000 main.eng
+```
 
 ## Values
 
@@ -48,68 +60,32 @@ of a statement; everywhere else they are ordinary names.
 
 **Truthiness**: `nothing`, `false`, `0`, `0.0`, `""`, `[]`, and `{}` are false; everything else is true.
 
-## Operators
+**Equality**: `equals` / `is not equal to` compare lists and maps structurally (deep equality).
 
-From tightest to loosest binding:
+## Standard Library
 
-| Level | Operators |
-|---|---|
-| unary | `-x` |
-| multiplicative | `times` / `multiplied by` / `*`, `divided by` / `/`, `mod` / `modulo` |
-| additive | `plus` / `added with` / `+`, `minus` / `subtracted by` / `-` |
-| ordering | `is less than`, `is greater than`, `is at most` (`is less than or equal to`), `is at least` (`is greater than or equal to`) |
-| equality | `equals` / `is equal to`, `is not equal to` |
-| `not` | `not x` (so `not a equals b` means `not (a equals b)`) |
-| `and` | short-circuits; result is true/false |
-| `or` | short-circuits; result is true/false |
+### Core Builtins
 
-Use parentheses to group: `(1 plus 2) times 3`.
+- Collections: `length(v)`, `push(list, item)`, `pop(list)`, `remove(list, index)`, `slice(seq, start, end)`, `contains(container, item)`, `keys(map)`, `values(map)`, `has_key(map, key)`, `get(map, key, fallback)`, `delete(map, key)`, `range(start, end)`
+- Conversions & types: `type_of(v)`, `to_text(v)`, `to_number(v)`
+- File I/O: `read_file(path)`, `write_file(path, content)`, `append_file(path, content)`, `file_exists(path)`
 
-- **Division:** `6 divided by 3` is `2` (whole when exact); `7 divided by 2` is `3.5`.
-- **mod** is the floored remainder: `-7 mod 3` is `2`.
-- Mixing whole and decimal numbers gives a decimal. `1 equals 1.0` is true.
-- **plus with text:** if either side is text, the result is text: `"n=" plus 5` is `"n=5"`.
-  `nothing` can't be joined.
-- **equals** never fails: different types are simply not equal.
-  Ordering (`is less than` …) needs two numbers or two texts, otherwise it's an error.
-  Text compares by character code, so uppercase sorts before lowercase.
+### `math`
 
-## Variables and scope
+`math.abs(x)`, `math.floor(x)`, `math.ceil(x)`, `math.round(x)`, `math.round_to(x, places)`, `math.format(x, places)`, `math.sqrt(x)`, `math.pow(base, exp)`, `math.min(a, b)`, `math.max(a, b)`, `math.pi()`
 
-- A variable lives in the block where it was created; inner blocks can read and
-  assign outer variables, and may declare a new variable with the same name
-  (shadowing). Declaring the same name twice in one scope is an error.
-- `create variable named x.` (no value) leaves `x` **unassigned**; reading it before
-  assigning is an error: `'x' has no value yet`. Use `nothing` for a deliberate empty value.
-- A variable can't read itself in its own initializer.
+### `text`
 
-## Errors
+`text.upper(s)`, `text.lower(s)`, `text.trim(s)`, `text.split(s, sep)`, `text.join(list, sep)`, `text.replace(s, old, new)`, `text.starts_with(s, prefix)`, `text.ends_with(s, suffix)`, `text.index_of(s, sub)`, `text.repeat(s, count)`, `text.chars(s)`
 
-Every error names its position (`line 4:1: ...`). Syntax errors are reported together
-(at most 50); compile errors (undefined or redeclared variable, wrong number of
-arguments, unknown function) stop before anything runs; runtime errors (division by
-zero, type mismatches, number overflow, unassigned variable, calls nested too deeply)
-stop the program after the output printed so far, and show where it happened and how
-the program got there:
+### `time`
 
-```
-runtime error: division by zero is prohibited
-  line 2, in divide
-  line 5, in wrapper
-  line 8, in the main program
-```
+`time.now()`, `time.now_ms()`, `time.format(unixSeconds, layout)`, `time.sleep(ms)`
+(`layout` accepts `"date"`, `"datetime"`, `"rfc3339"`, or a Go time layout string, formatted in UTC.)
 
-Very deep call chains are shortened to their innermost and outermost entries.
-Source nested more than 1000 levels deep (blocks or parentheses) is rejected.
+## Modules
 
-## Reserved words
-
-`and or not true false nothing show plus minus times mod modulo equals otherwise define call`
-and the multi-word phrases above (`give back`, `end define`, ...) cannot be used as
-variable, function or parameter names. `with` is **not** reserved; it only has a meaning
-right after a function name in `define` and `call`.
-
-## Not yet in the language
-
-Lists/maps, input, files, modules and error handling are planned (see the roadmap). `engo build` (LLVM IR) is experimental and supports only
-whole-number variables and `+ - * /`.
+- `use "math".`, `use "text".`, `use "time".` declare standard library modules.
+- `use "helpers.eng".` loads another Engo file relative to the current file and brings its definitions into scope.
+- `use "helpers.eng" as h.` namespaces the imported file's functions under `h.<name>`.
+- Circular imports are detected and rejected; importing the same file twice loads it once.

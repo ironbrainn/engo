@@ -1,0 +1,4 @@
+5
+caught: division by zero is prohibited
+0
+handled: custom failure

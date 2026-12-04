@@ -1,0 +1,17 @@
+define safe_divide with a and b.
+    try.
+        give back a divided by b.
+    on error as err.
+        show "caught: " plus err.
+        give back 0.
+    end try.
+end define.
+
+show call safe_divide with 10 and 2.
+show call safe_divide with 10 and 0.
+
+try.
+    raise "custom failure".
+on error as msg.
+    show "handled: " plus msg.
+end try.

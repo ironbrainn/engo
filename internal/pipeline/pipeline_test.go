@@ -226,11 +226,14 @@ func TestErrorsCarryPositions(t *testing.T) {
 	}
 }
 
-func TestProgramTooLargeIsAnErrorNotCorruption(t *testing.T) {
+func TestLargeProgramCompilesWithWideOperands(t *testing.T) {
 	src := strings.Repeat("show 1.\n", 70000)
-	_, err := pipeline.CompileSource(src)
-	if err == nil || !strings.Contains(err.Error(), "too large") {
-		t.Fatalf("expected a 'program too large' error, got %v", err)
+	bc, err := pipeline.CompileSource(src)
+	if err != nil {
+		t.Fatalf("expected large program to compile, got %v", err)
+	}
+	if len(bc.Constants) != 1 {
+		t.Errorf("expected 1 deduplicated constant, got %d", len(bc.Constants))
 	}
 }
 

@@ -2,6 +2,7 @@ package eval
 
 import (
 	"fmt"
+	"strings"
 
 	"engo/internal/ast"
 	"engo/internal/object"
@@ -68,6 +69,25 @@ func Eval(node ast.Node, env *Environment) object.Object {
 			return val
 		}
 		return &ReturnValue{Value: val}
+
+	case *ast.RaiseStatement:
+		val := Eval(node.Value, env)
+		if IsError(val) {
+			return val
+		}
+		return newError("%s", object.Display(val))
+
+	case *ast.TryStatement:
+		res := evalStatements(node.Body, NewEnclosedEnvironment(env))
+		if IsError(res) {
+			msg := strings.TrimPrefix(res.(*Error).Message, "runtime error: ")
+			hEnv := NewEnclosedEnvironment(env)
+			if node.ErrorName != "" {
+				hEnv.Set(node.ErrorName, &object.String{Value: msg})
+			}
+			return evalStatements(node.Handler, hEnv)
+		}
+		return res
 
 	case *ast.ExpressionStatement:
 		val := Eval(node.Expression, env)

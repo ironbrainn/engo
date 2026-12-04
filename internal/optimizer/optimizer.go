@@ -42,6 +42,8 @@ func (o *Optimizer) optimizeStatement(stmt ast.Statement) ast.Statement {
 		node.Value = o.foldExpression(node.Value)
 	case *ast.ShowStatement:
 		node.Value = o.foldExpression(node.Value)
+	case *ast.RaiseStatement:
+		node.Value = o.foldExpression(node.Value)
 	case *ast.ExpressionStatement:
 		node.Expression = o.foldExpression(node.Expression)
 	case *ast.GiveBackStatement:
@@ -54,6 +56,9 @@ func (o *Optimizer) optimizeStatement(stmt ast.Statement) ast.Statement {
 	case *ast.ForEachStatement:
 		node.Collection = o.foldExpression(node.Collection)
 		node.Body = o.optimizeStatements(node.Body)
+	case *ast.TryStatement:
+		node.Body = o.optimizeStatements(node.Body)
+		node.Handler = o.optimizeStatements(node.Handler)
 	case *ast.IfConditionNode:
 		node.Condition = o.foldExpression(node.Condition)
 		node.Consequent = o.optimizeStatements(node.Consequent)

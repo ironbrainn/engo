@@ -241,7 +241,7 @@ func TestDecimalArithmeticAndComparisons(t *testing.T) {
 			t.Errorf("%s %s %s = %v, %v; want %v", tc.l.Inspect(), tc.op, tc.r.Inspect(), got, err, tc.want)
 		}
 	}
-	if !equal(F(2), I(2), 0) || equal(F(2), F(3), 0) || equal(S("a"), I(1), 0) || equal(True, False, 0) || equal(Nothing, False, 0) {
+	if !equal(F(2), I(2)) || equal(F(2), F(3)) || equal(S("a"), I(1)) || equal(True, False) || equal(Nothing, False) {
 		t.Error("equality edge cases")
 	}
 }

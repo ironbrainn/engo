@@ -49,18 +49,22 @@ func CompileSourceWithBaseDir(src, baseDir string) (*code.Bytecode, error) {
 }
 
 func RunSource(src string, out io.Writer) error {
-	return RunSourceWithIO(src, os.Stdin, out, 0)
+	return RunSourceWithLimits(src, ".", os.Stdin, out, vm.Limits{})
 }
 
 func RunSourceWithLimit(src string, out io.Writer, maxSteps int64) error {
-	return RunSourceWithIO(src, os.Stdin, out, maxSteps)
+	return RunSourceWithLimits(src, ".", os.Stdin, out, vm.Limits{MaxSteps: maxSteps})
 }
 
 func RunSourceWithIO(src string, in io.Reader, out io.Writer, maxSteps int64) error {
-	return RunSourceWithOptions(src, ".", in, out, maxSteps)
+	return RunSourceWithLimits(src, ".", in, out, vm.Limits{MaxSteps: maxSteps})
 }
 
 func RunSourceWithOptions(src, baseDir string, in io.Reader, out io.Writer, maxSteps int64) error {
+	return RunSourceWithLimits(src, baseDir, in, out, vm.Limits{MaxSteps: maxSteps})
+}
+
+func RunSourceWithLimits(src, baseDir string, in io.Reader, out io.Writer, limits vm.Limits) error {
 	bytecode, err := CompileSourceWithBaseDir(src, baseDir)
 	if err != nil {
 		return err
@@ -68,7 +72,7 @@ func RunSourceWithOptions(src, baseDir string, in io.Reader, out io.Writer, maxS
 	machine := vm.New(bytecode)
 	machine.In = in
 	machine.Out = out
-	machine.MaxSteps = maxSteps
+	machine.SetLimits(limits)
 	return machine.Run()
 }
 
@@ -77,5 +81,5 @@ func RunFile(path string, in io.Reader, out io.Writer, maxSteps int64) error {
 	if err != nil {
 		return err
 	}
-	return RunSourceWithOptions(string(src), filepath.Dir(path), in, out, maxSteps)
+	return RunSourceWithLimits(string(src), filepath.Dir(path), in, out, vm.Limits{MaxSteps: maxSteps})
 }

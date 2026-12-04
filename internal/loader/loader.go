@@ -142,6 +142,8 @@ func rewriteStmt(s ast.Statement, localFns map[string]bool, alias string) {
 		rewriteExpr(n.Value, localFns, alias)
 	case *ast.ShowStatement:
 		rewriteExpr(n.Value, localFns, alias)
+	case *ast.RaiseStatement:
+		rewriteExpr(n.Value, localFns, alias)
 	case *ast.ExpressionStatement:
 		rewriteExpr(n.Expression, localFns, alias)
 	case *ast.GiveBackStatement:
@@ -152,6 +154,9 @@ func rewriteStmt(s ast.Statement, localFns map[string]bool, alias string) {
 	case *ast.ForEachStatement:
 		rewriteExpr(n.Collection, localFns, alias)
 		rewriteStmts(n.Body, localFns, alias)
+	case *ast.TryStatement:
+		rewriteStmts(n.Body, localFns, alias)
+		rewriteStmts(n.Handler, localFns, alias)
 	case *ast.IfConditionNode:
 		rewriteExpr(n.Condition, localFns, alias)
 		rewriteStmts(n.Consequent, localFns, alias)

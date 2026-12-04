@@ -170,8 +170,17 @@ func TestStateCloneIsolatesFailedCompiles(t *testing.T) {
 	}
 }
 
-func TestOperandLimitsReportAnError(t *testing.T) {
-	if _, err := compile(t, strings.Repeat("show 1.\n", 70000)); err == nil || !strings.Contains(err.Error(), "too large") {
-		t.Errorf("got %v", err)
+func TestOperandLimitsAndDeduplication(t *testing.T) {
+	bc, err := compile(t, strings.Repeat("show 1.\n", 70000))
+	if err != nil {
+		t.Fatalf("70000 statements should compile with 32-bit operands: %v", err)
+	}
+	if len(bc.Constants) != 1 {
+		t.Errorf("expected 1 deduplicated constant, got %d", len(bc.Constants))
+	}
+	c := New()
+	c.checkOperands(code.OpConstant, []int{code.MaxOperand + 1})
+	if c.err == nil || !strings.Contains(c.err.Error(), "too large") {
+		t.Errorf("overflow operand: got %v", c.err)
 	}
 }

@@ -144,6 +144,10 @@ func closerText(t token.Type) string {
 		return "end define"
 	case token.END_EACH:
 		return "end each"
+	case token.END_TRY:
+		return "end try"
+	case token.ON_ERROR:
+		return "on error"
 	}
 	return "stop here"
 }
@@ -196,6 +200,10 @@ func (p *Parser) parseStatement() ast.Statement {
 		return p.parseLoopBlock()
 	case token.FOR_EACH:
 		return p.parseForEach()
+	case token.TRY:
+		return p.parseTry()
+	case token.RAISE:
+		return p.parseRaise()
 	case token.IF_CONDITION:
 		return p.parseIfCondition()
 	case token.SHOW:
@@ -222,7 +230,11 @@ func (p *Parser) parseStatement() ast.Statement {
 		p.errorAt(p.curToken, "'%s' has no matching 'check if' (a check can have only one 'otherwise', and it must come last)", p.curToken.Literal)
 		p.panicModeRecovery()
 		return nil
-	case token.END_CHECK, token.END_REPEAT, token.END_DEFINE, token.END_EACH, token.END_BLOCK:
+	case token.ON_ERROR:
+		p.errorAt(p.curToken, "'on error' has no matching 'try'")
+		p.panicModeRecovery()
+		return nil
+	case token.END_CHECK, token.END_REPEAT, token.END_DEFINE, token.END_EACH, token.END_TRY, token.END_BLOCK:
 		p.errorAt(p.curToken, "'%s' has no matching block to close", p.curToken.Literal)
 		p.panicModeRecovery()
 		return nil
@@ -361,6 +373,64 @@ func (p *Parser) parseShow() ast.Statement {
 		p.panicModeRecovery()
 		return nil
 	}
+	if !p.endStatement() {
+		return nil
+	}
+	return stmt
+}
+
+func (p *Parser) parseRaise() ast.Statement {
+	stmt := &ast.RaiseStatement{Token: p.curToken}
+	p.nextToken()
+
+	stmt.Value = p.parseExpression(precLowest)
+	if stmt.Value == nil {
+		p.panicModeRecovery()
+		return nil
+	}
+	if !p.endStatement() {
+		return nil
+	}
+	return stmt
+}
+
+func (p *Parser) parseTry() ast.Statement {
+	stmt := &ast.TryStatement{Token: p.curToken}
+	if !p.endStatement() {
+		return nil
+	}
+	p.nextToken()
+
+	body, ok := p.parseBlock(stmt.Token, token.ON_ERROR)
+	if !ok {
+		return nil
+	}
+	if p.curToken.Type != token.ON_ERROR {
+		p.errorAt(p.curToken, "expected 'on error' after 'try' block from line %d, but found '%s'", stmt.Token.Line, p.curToken.Literal)
+		return nil
+	}
+	stmt.Body = body
+
+	opener := p.curToken
+	if p.peekIsWord("as") {
+		p.nextToken()
+		if !p.expectName("an error variable name", "as") {
+			p.panicModeRecovery()
+			return nil
+		}
+		stmt.ErrorName = p.curToken.Literal
+	}
+	if !p.endStatement() {
+		return nil
+	}
+	p.nextToken()
+
+	handler, ok := p.parseBlock(opener, token.END_TRY)
+	if !ok {
+		return nil
+	}
+	stmt.Handler = handler
+
 	if !p.endStatement() {
 		return nil
 	}
@@ -628,9 +698,9 @@ func (p *Parser) parseBlock(opener token.Token, closer token.Type, extra ...toke
 			}
 			p.errorAt(opener, "the '%s' block opened here is never closed; finish it with '%s.'", opener.Literal, closerText(closer))
 			return body, false
-		case t == closer || t == token.END_BLOCK || contains(extra, t):
+		case t == closer || (t == token.END_BLOCK && closer != token.ON_ERROR) || contains(extra, t):
 			return body, true
-		case t == token.END_CHECK || t == token.END_REPEAT || t == token.END_DEFINE || t == token.END_EACH:
+		case t == token.END_CHECK || t == token.END_REPEAT || t == token.END_DEFINE || t == token.END_EACH || t == token.END_TRY || t == token.END_BLOCK:
 			p.errorAt(p.curToken, "expected '%s' to close the '%s' block from line %d, but found '%s'",
 				closerText(closer), opener.Literal, opener.Line, p.curToken.Literal)
 			return body, false
@@ -649,7 +719,7 @@ func (p *Parser) parseBlock(opener token.Token, closer token.Type, extra ...toke
 }
 
 func isCloser(t token.Type) bool {
-	return t == token.END_CHECK || t == token.END_REPEAT || t == token.END_DEFINE || t == token.END_EACH || t == token.END_BLOCK
+	return t == token.END_CHECK || t == token.END_REPEAT || t == token.END_DEFINE || t == token.END_EACH || t == token.END_TRY || t == token.END_BLOCK
 }
 
 func contains(list []token.Type, t token.Type) bool {

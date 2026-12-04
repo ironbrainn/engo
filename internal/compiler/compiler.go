@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"engo/internal/ast"
@@ -11,27 +12,52 @@ import (
 	"engo/internal/token"
 )
 
+type constKey struct {
+	typ       object.Type
+	intVal    int64
+	floatBits uint64
+	strVal    string
+}
+
+func makeConstKey(obj object.Object) (constKey, bool) {
+	switch v := obj.(type) {
+	case *object.Integer:
+		return constKey{typ: object.INTEGER, intVal: v.Value}, true
+	case *object.Float:
+		return constKey{typ: object.FLOAT, floatBits: math.Float64bits(v.Value)}, true
+	case *object.String:
+		return constKey{typ: object.STRING, strVal: v.Value}, true
+	}
+	return constKey{}, false
+}
+
 type State struct {
-	Symbols   *SymbolTable
-	Constants []object.Object
-	Functions []*code.Function
-	funcIndex map[string]int
+	Symbols    *SymbolTable
+	Constants  []object.Object
+	constIndex map[constKey]int
+	Functions  []*code.Function
+	funcIndex  map[string]int
 }
 
 func NewState() *State {
 	return &State{
-		Symbols:   NewSymbolTable(),
-		Constants: []object.Object{},
-		funcIndex: map[string]int{},
+		Symbols:    NewSymbolTable(),
+		Constants:  []object.Object{},
+		constIndex: map[constKey]int{},
+		funcIndex:  map[string]int{},
 	}
 }
 
 func (s *State) Clone() *State {
 	c := &State{
-		Symbols:   s.Symbols.Clone(),
-		Constants: append([]object.Object(nil), s.Constants...),
-		Functions: append([]*code.Function(nil), s.Functions...),
-		funcIndex: make(map[string]int, len(s.funcIndex)),
+		Symbols:    s.Symbols.Clone(),
+		Constants:  append([]object.Object(nil), s.Constants...),
+		constIndex: make(map[constKey]int, len(s.constIndex)),
+		Functions:  append([]*code.Function(nil), s.Functions...),
+		funcIndex:  make(map[string]int, len(s.funcIndex)),
+	}
+	for k, v := range s.constIndex {
+		c.constIndex[k] = v
 	}
 	for k, v := range s.funcIndex {
 		c.funcIndex[k] = v
@@ -118,6 +144,43 @@ func (c *Compiler) Compile(node ast.Node) error {
 			return err
 		}
 		c.emit(code.OpPrint)
+
+	case *ast.RaiseStatement:
+		c.setLine(node.Token.Line)
+		if err := c.Compile(node.Value); err != nil {
+			return err
+		}
+		c.emit(code.OpRaise)
+
+	case *ast.TryStatement:
+		c.setLine(node.Token.Line)
+		pushPos := c.emit(code.OpPushHandler, 0)
+		if err := c.compileBlock(node.Body); err != nil {
+			return err
+		}
+		c.emit(code.OpPopHandler)
+		jumpEnd := c.emit(code.OpJump, 0)
+
+		catchPos := len(c.instructions)
+		c.changeOperand(pushPos, catchPos)
+
+		c.symbolTable.EnterBlock()
+		if node.ErrorName != "" {
+			errSym := c.symbolTable.Define(node.ErrorName)
+			c.storeSymbol(errSym)
+		} else {
+			c.emit(code.OpPop)
+		}
+		for _, stmt := range node.Handler {
+			if stmt != nil {
+				if err := c.Compile(stmt); err != nil {
+					c.symbolTable.ExitBlock()
+					return err
+				}
+			}
+		}
+		c.symbolTable.ExitBlock()
+		c.changeOperand(jumpEnd, len(c.instructions))
 
 	case *ast.ExpressionStatement:
 		c.setLine(node.Token.Line)
@@ -230,12 +293,12 @@ func (c *Compiler) Compile(node ast.Node) error {
 		if err := c.Compile(node.Condition); err != nil {
 			return err
 		}
-		jumpIfFalsePos := c.emit(code.OpJumpIfFalse, 9999)
+		jumpIfFalsePos := c.emit(code.OpJumpIfFalse, 0)
 		if err := c.compileBlock(node.Consequent); err != nil {
 			return err
 		}
 		if len(node.Alternative) > 0 {
-			jumpOverElsePos := c.emit(code.OpJump, 9999)
+			jumpOverElsePos := c.emit(code.OpJump, 0)
 			c.changeOperand(jumpIfFalsePos, len(c.instructions))
 			if err := c.compileBlock(node.Alternative); err != nil {
 				return err
@@ -254,7 +317,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		if node.Until {
 			c.emit(code.OpNot)
 		}
-		jumpIfFalsePos := c.emit(code.OpJumpIfFalse, 9999)
+		jumpIfFalsePos := c.emit(code.OpJumpIfFalse, 0)
 		if err := c.compileBlock(node.Body); err != nil {
 			return err
 		}
@@ -269,7 +332,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		}
 		c.emit(code.OpIterInit)
 		loopStart := len(c.instructions)
-		jumpDone := c.emit(code.OpIterNext, 9999)
+		jumpDone := c.emit(code.OpIterNext, 0)
 
 		c.symbolTable.EnterBlock()
 		itemSym := c.symbolTable.Define(node.ItemName)
@@ -410,13 +473,13 @@ func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 		if err := c.Compile(node.Left); err != nil {
 			return err
 		}
-		jumpFalse1 := c.emit(code.OpJumpIfFalse, 9999)
+		jumpFalse1 := c.emit(code.OpJumpIfFalse, 0)
 		if err := c.Compile(node.Right); err != nil {
 			return err
 		}
-		jumpFalse2 := c.emit(code.OpJumpIfFalse, 9999)
+		jumpFalse2 := c.emit(code.OpJumpIfFalse, 0)
 		c.emit(code.OpTrue)
-		jumpEnd := c.emit(code.OpJump, 9999)
+		jumpEnd := c.emit(code.OpJump, 0)
 		falsePos := len(c.instructions)
 		c.changeOperand(jumpFalse1, falsePos)
 		c.changeOperand(jumpFalse2, falsePos)
@@ -429,14 +492,14 @@ func (c *Compiler) compileInfix(node *ast.InfixExpression) error {
 			return err
 		}
 		c.emit(code.OpNot)
-		jumpTrue1 := c.emit(code.OpJumpIfFalse, 9999)
+		jumpTrue1 := c.emit(code.OpJumpIfFalse, 0)
 		if err := c.Compile(node.Right); err != nil {
 			return err
 		}
 		c.emit(code.OpNot)
-		jumpTrue2 := c.emit(code.OpJumpIfFalse, 9999)
+		jumpTrue2 := c.emit(code.OpJumpIfFalse, 0)
 		c.emit(code.OpFalse)
-		jumpEnd := c.emit(code.OpJump, 9999)
+		jumpEnd := c.emit(code.OpJump, 0)
 		truePos := len(c.instructions)
 		c.changeOperand(jumpTrue1, truePos)
 		c.changeOperand(jumpTrue2, truePos)
@@ -522,6 +585,15 @@ func (c *Compiler) clearSymbol(s Symbol) {
 }
 
 func (c *Compiler) addConstant(obj object.Object) int {
+	if key, ok := makeConstKey(obj); ok {
+		if idx, exists := c.state.constIndex[key]; exists {
+			return idx
+		}
+		idx := len(c.state.Constants)
+		c.state.Constants = append(c.state.Constants, obj)
+		c.state.constIndex[key] = idx
+		return idx
+	}
 	c.state.Constants = append(c.state.Constants, obj)
 	return len(c.state.Constants) - 1
 }
@@ -541,9 +613,20 @@ func (c *Compiler) checkOperands(op code.Opcode, operands []int) {
 		return
 	}
 	for i, o := range operands {
-		if i < len(def.OperandWidths) && def.OperandWidths[i] == 2 && (o < 0 || o > code.MaxOperand) {
-			c.err = fmt.Errorf("program too large: operand %d of %s does not fit in 16 bits (limit %d)", o, def.Name, code.MaxOperand)
-			return
+		if i >= len(def.OperandWidths) {
+			continue
+		}
+		switch def.OperandWidths[i] {
+		case 4:
+			if o < 0 || o > code.MaxOperand {
+				c.err = fmt.Errorf("program too large: operand %d of %s does not fit in 32 bits (limit %d)", o, def.Name, code.MaxOperand)
+				return
+			}
+		case 2:
+			if o < 0 || o > 0xFFFF {
+				c.err = fmt.Errorf("program too large: operand %d of %s does not fit in 16 bits (limit %d)", o, def.Name, 0xFFFF)
+				return
+			}
 		}
 	}
 }

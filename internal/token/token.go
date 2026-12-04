@@ -15,6 +15,10 @@ const (
 	LOOP_START    Type = "LOOP_START"
 	LOOP_UNTIL    Type = "LOOP_UNTIL"
 	FOR_EACH      Type = "FOR_EACH"
+	TRY           Type = "TRY"
+	ON_ERROR      Type = "ON_ERROR"
+	END_TRY       Type = "END_TRY"
+	RAISE         Type = "RAISE"
 	END_BLOCK     Type = "END_BLOCK"
 	END_CHECK     Type = "END_CHECK"
 	END_REPEAT    Type = "END_REPEAT"
@@ -78,6 +82,11 @@ var Phrases = map[string]Type{
 	"repeat while": LOOP_START,
 	"repeat until": LOOP_UNTIL,
 	"for each":     FOR_EACH,
+
+	"try":      TRY,
+	"on error": ON_ERROR,
+	"end try":  END_TRY,
+	"raise":    RAISE,
 
 	"end check":  END_CHECK,
 	"end repeat": END_REPEAT,
