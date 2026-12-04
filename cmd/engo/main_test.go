@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"engo/internal/bundle"
 )
 
 func exec(t *testing.T, stdin string, args ...string) (code int, stdout, stderr string) {
@@ -99,36 +101,70 @@ func TestRepl(t *testing.T) {
 	}
 }
 
-func TestBuildWritesIR(t *testing.T) {
+func TestBuildStandaloneExecutable(t *testing.T) {
 	dir := t.TempDir()
-	src := filepath.Join(dir, "p.eng")
-	os.WriteFile(src, []byte("create variable named x set to 2 plus 3.\n"), 0o644)
-	old, _ := os.Getwd()
-	if err := os.Chdir(dir); err != nil {
-		t.Fatal(err)
-	}
-	defer os.Chdir(old)
+	src := filepath.Join(dir, "app.eng")
+	outBin := filepath.Join(dir, "app.bin")
+	os.WriteFile(src, []byte("show 2 plus 3.\n"), 0o644)
 
-	code, out, errOut := exec(t, "", "build", src)
-	if code != 0 || !strings.Contains(out, "output.ll") || errOut != "" {
+	code, out, errOut := exec(t, "", "build", src, "-o", outBin)
+	if code != 0 || !strings.Contains(out, "Built standalone executable") || errOut != "" {
 		t.Fatalf("code %d out %q err %q", code, out, errOut)
 	}
-	ir, err := os.ReadFile(filepath.Join(dir, "output.ll"))
-	if err != nil || !strings.Contains(string(ir), "define dso_local i32 @main()") {
-		t.Errorf("IR: %v %q", err, ir)
+	data, err := os.ReadFile(outBin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, ok := bundle.ExtractPayload(data)
+	if !ok {
+		t.Fatal("built executable missing bundled bytecode payload")
+	}
+	if _, err := bundle.Decode(payload); err != nil {
+		t.Fatalf("invalid bundled bytecode: %v", err)
 	}
 
-	os.WriteFile(src, []byte("show 1.\n"), 0o644)
-	code, _, errOut = exec(t, "", "build", src)
-	if code != 1 || !strings.Contains(errOut, "does not support") {
-		t.Errorf("code %d err %q", code, errOut)
-	}
 	os.WriteFile(src, []byte("show .\n"), 0o644)
-	if code, _, errOut = exec(t, "", "build", src); code != 1 || !strings.Contains(errOut, "syntax error") {
+	if code, _, errOut = exec(t, "", "build", src, "-o", outBin); code != 1 || !strings.Contains(errOut, "syntax error") {
 		t.Errorf("code %d err %q", code, errOut)
 	}
 	if code, _, errOut = exec(t, "", "build", filepath.Join(dir, "missing.eng")); code != 1 || !strings.Contains(errOut, "Error reading") {
 		t.Errorf("code %d err %q", code, errOut)
+	}
+}
+
+func TestFmtCheckAndTestCommands(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "sample.eng")
+	os.WriteFile(f, []byte("check if true.\nshow 1.\nend check.\n"), 0o644)
+
+	code, out, errOut := exec(t, "", "fmt", "--check", f)
+	if code != 1 || !strings.Contains(out, f) || errOut != "" {
+		t.Errorf("fmt --check unformatted: code %d out %q err %q", code, out, errOut)
+	}
+	code, _, errOut = exec(t, "", "fmt", "--write", f)
+	if code != 0 || errOut != "" {
+		t.Errorf("fmt --write: code %d err %q", code, errOut)
+	}
+	code, _, errOut = exec(t, "", "fmt", "--check", f)
+	if code != 0 || errOut != "" {
+		t.Errorf("fmt --check formatted: code %d err %q", code, errOut)
+	}
+
+	code, out, errOut = exec(t, "", "check", f)
+	if code != 0 || !strings.Contains(out, "OK:") || errOut != "" {
+		t.Errorf("check ok: code %d out %q err %q", code, out, errOut)
+	}
+	bad := filepath.Join(dir, "bad.eng")
+	os.WriteFile(bad, []byte("show missing.\n"), 0o644)
+	if code, _, errOut = exec(t, "", "check", bad); code != 1 || !strings.Contains(errOut, "undefined variable") {
+		t.Errorf("check bad: code %d err %q", code, errOut)
+	}
+
+	testDir := t.TempDir()
+	os.WriteFile(filepath.Join(testDir, "ok_test.eng"), []byte("define test_ok.\nshow 1.\nend define.\n"), 0o644)
+	code, out, errOut = exec(t, "", "test", testDir)
+	if code != 0 || !strings.Contains(out, "1 passed, 0 failed") || errOut != "" {
+		t.Errorf("test ok: code %d out %q err %q", code, out, errOut)
 	}
 }
 
