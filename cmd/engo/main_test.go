@@ -27,7 +27,7 @@ func TestCLIRunWithNoIOAndAllowDir(t *testing.T) {
 	}
 	script := filepath.Join(dir, "io.eng")
 	inside := filepath.Join(allowed, "a.txt")
-	src := "write_file(\"" + filepath.ToSlash(inside) + "\", \"hi\").\nshow read_file(\"" + filepath.ToSlash(inside) + "\").\n"
+	src := "call write_file with \"" + filepath.ToSlash(inside) + "\" and \"hi\".\nshow call read_file with \"" + filepath.ToSlash(inside) + "\".\n"
 	if err := os.WriteFile(script, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -14,7 +14,7 @@ import (
 
 func TestSecurityDisableIOUncatchable(t *testing.T) {
 	src := `try.
-    show file_exists("any.txt").
+    show call file_exists with "any.txt".
 on error as err.
     show "caught: " plus err.
 end try.`
@@ -40,7 +40,7 @@ func TestSecurityAllowDirEnforced(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	okSrc := fmt.Sprintf("write_file(%q, \"ok\").\nshow read_file(%q).\n", inside, inside)
+	okSrc := fmt.Sprintf("call write_file with %q and \"ok\".\nshow call read_file with %q.\n", inside, inside)
 	var out bytes.Buffer
 	err := RunSourceWithLimits(okSrc, allowed, strings.NewReader(""), &out, vm.Limits{
 		IO: stdlib.IOPolicy{AllowDir: allowed},
@@ -52,7 +52,7 @@ func TestSecurityAllowDirEnforced(t *testing.T) {
 		t.Fatalf("expected 'ok', got %q", out.String())
 	}
 
-	escapeSrc := fmt.Sprintf("try.\n    show read_file(%q).\non error as err.\n    show \"caught\".\nend try.\n", outside)
+	escapeSrc := fmt.Sprintf("try.\n    show call read_file with %q.\non error as err.\n    show \"caught\".\nend try.\n", outside)
 	out.Reset()
 	err = RunSourceWithLimits(escapeSrc, allowed, strings.NewReader(""), &out, vm.Limits{
 		IO: stdlib.IOPolicy{AllowDir: allowed},
@@ -62,7 +62,7 @@ func TestSecurityAllowDirEnforced(t *testing.T) {
 	}
 
 	missing := filepath.Join(allowed, "missing.txt")
-	catchSrc := fmt.Sprintf("try.\n    show read_file(%q).\non error as err.\n    show \"missing-caught\".\nend try.\n", missing)
+	catchSrc := fmt.Sprintf("try.\n    show call read_file with %q.\non error as err.\n    show \"missing-caught\".\nend try.\n", missing)
 	out.Reset()
 	err = RunSourceWithLimits(catchSrc, allowed, strings.NewReader(""), &out, vm.Limits{
 		IO: stdlib.IOPolicy{AllowDir: allowed},
