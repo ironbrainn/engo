@@ -1,9 +1,8 @@
-# The Engo Language (v0.5)
+# The Engo Language Specification (1.0)
 
-Engo programs read like English sentences. Every statement ends with a period
-(or a line break). Keywords are case-insensitive; variable names are not.
+Engo is a dynamically typed programming language whose programs read like English sentences. Every statement ends with a period (followed by whitespace or end-of-file) or a line break. Keywords are case-insensitive; identifiers are case-sensitive.
 
-```
+```engo
 try.
     show 10 divided by 0.
 on error as err.
@@ -11,7 +10,42 @@ on error as err.
 end try.
 ```
 
-## Statements
+## 1. Lexical Rules
+
+- **Comments**: `#` starts a line comment extending to the end of the line.
+- **Sentence terminators**: `.` terminates a statement only when followed by whitespace or EOF, allowing decimals (`3.14`) and qualified calls (`math.sqrt`).
+- **Contextual noise words**: `named` and `called` are skipped only directly after `create variable`; `please` is skipped only at the start of a statement. Everywhere else they are ordinary identifiers.
+- **Identifiers**: Start with a letter or `_`, followed by letters, digits, or `_`.
+
+## 2. Values and Types
+
+| Type | Examples | Notes |
+|---|---|---|
+| number (whole) | `42`, `-7` | 64-bit signed integer; overflow raises a runtime error |
+| number (decimal) | `3.14`, `0.5` | IEEE 754 float64; displayed with a decimal point (`10.0`) |
+| text | `"hello"` | Escapes: `\n`, `\t`, `\r`, `\"`, `\\`; 0-indexed by Unicode character |
+| boolean | `true`, `false` | |
+| list | `[1, 2, 3]`, `[]` | Mutable, 0-indexed; `plus` / `+` concatenates two lists |
+| map | `{"a": 1, "b": 2}`, `{}` | Mutable; keys may be text, whole numbers, or booleans; displayed in sorted key order |
+| nothing | `nothing` | Explicit empty value |
+
+- **Uninitialized variables**: Reading a variable that has never been assigned a value raises a runtime error.
+- **Truthiness**: `nothing`, `false`, `0`, `0.0`, `""`, `[]`, and `{}` are false; all other values are true.
+- **Equality**: `equals` (`==`) and `is not equal to` (`!=`) compare lists and maps structurally (deep equality). Whole and decimal numbers with equal numeric value (`2` and `2.0`) are equal.
+
+## 3. Operators
+
+| Category | Forms |
+|---|---|
+| Arithmetic | `plus` (`+`), `minus` (`-`), `times` (`*`), `divided by` (`/`), `modulo` (`%`) |
+| Comparison | `equals` (`==`), `is not equal to` (`!=`), `is greater than` (`>`), `is less than` (`<`), `is at least` (`>=`), `is at most` (`<=`) |
+| Logical | `and`, `or`, `not` |
+| Unary | `-x`, `not x` |
+| Indexing | `list[i]`, `map[key]`, `text[i]` |
+
+Division or modulo by zero raises a runtime error.
+
+## 4. Statements
 
 | Statement | Forms |
 |---|---|
@@ -19,73 +53,65 @@ end try.
 | Assign | `x is now <value>.` (also `x set to <value>.`) |
 | Index assign | `items[0] is now <value>.` / `user["age"] is now <value>.` |
 | Print | `show <value>.` |
-| Input | `ask <prompt>` (expression; prints prompt without newline and reads one line) |
-| Condition | `check if <cond>.` … `otherwise check if <cond>.` … `otherwise.` … `end check.` (also `in case that`) |
-| Loop | `repeat while <cond>.` … `end repeat.` runs while the condition is true |
-| Loop | `repeat until <cond>.` … `end repeat.` runs until the condition becomes true |
-| For each | `for each item in <collection>.` … `end each.` iterates over a list, text, or map keys |
-| Error handling | `try.` … `on error [as err].` … `end try.` |
-| Raise | `raise <message>.` raises a runtime error |
-| Define | `define name.` / `define name with a and b.` … `end define.` |
-| Return | `give back <value>.` / `give back.` (only inside a function) |
-| Call | `call name.` / `call name with 1 and 2.` / `call module.name with ...` |
+| Input | `ask <prompt>` (expression; writes prompt without newline and reads one line) |
+| Condition | `check if <cond>.` ... `otherwise check if <cond>.` ... `otherwise.` ... `end check.` (also `in case that`) |
+| While loop | `repeat while <cond>.` ... `end repeat.` |
+| Until loop | `repeat until <cond>.` ... `end repeat.` |
+| For-each loop | `for each item in <collection>.` ... `end each.` (iterates over list elements, text characters, or sorted map keys) |
+| Error handling | `try.` ... `on error [as err].` ... `end try.` |
+| Raise error | `raise <expr>.` |
+| Function def | `define name.` / `define name with a and b.` ... `end define.` |
+| Return | `give back <value>.` / `give back.` (valid only inside functions) |
+| Function call | `call name.` / `call name with 1 and 2.` / `call module.name with ...` / `name(1, 2)` |
 | Import | `use "math".` / `use "helpers.eng".` / `use "helpers.eng" as h.` |
 
-`stop here.` closes any block (except the `try` half before `on error`). A whole
-`check if / otherwise check if / otherwise` chain shares a single `end check.`
-Blocks may nest freely. `named`/`called` are skipped only directly after
-`create variable`, and `please` only at the start of a statement; everywhere
-else they are ordinary names.
+`stop here.` closes any open block except the `try` half before `on error`. A `check if / otherwise check if / otherwise` chain shares one `end check.`.
 
-## Error Handling and Sandbox Limits
+## 5. Error Handling and Sandbox Security
 
-- `try.` runs its body until it finishes or hits a runtime error. If a runtime error occurs (including inside called functions or from `raise <expr>.`), execution jumps to `on error.` and optionally binds the error message text to `<err>` via `on error as err.`.
-- Sandbox limits (`--max-steps`, `--timeout`, `--max-collection`) and stack/call-depth limits are enforced unconditionally and cannot be caught by `try ... on error`.
+- Runtime errors include source line information and a call stack trace when raised inside functions.
+- `try. ... on error [as err]. ... end try.` catches ordinary runtime errors (including `raise`, division by zero, index bounds, and missing files).
+- **Uncatchable limits**: VM resource caps (`--max-steps`, `--timeout`, `--max-collection`, stack/frame overflow) and file I/O security policy violations (`--no-io`, `--allow-dir` escapes) cannot be caught by `try ... on error`.
+- **File I/O policy**:
+  - Default maximum file size is 10 MiB (`--max-file-size` overrides).
+  - `--no-io` disables `read_file`, `write_file`, `append_file`, and `file_exists`.
+  - `--allow-dir DIR` resolves symlinks (including parent directories of new files) and rejects any path outside `DIR`.
+  - Empty paths, null bytes, and reading directories are rejected.
 
-```
-engo run --max-steps 100000 --timeout 2s --max-collection 10000 main.eng
-```
-
-## Values
-
-| Type | Examples | Notes |
-|---|---|---|
-| number (whole) | `42`, `-7` | 64-bit; overflow is an error, never a silent wrap |
-| number (decimal) | `3.14`, `0.5` | shown with a point: `10.0` |
-| text | `"hello"` | escapes: `\n \t \r \" \\`; indexable by character |
-| boolean | `true`, `false` | |
-| list | `[1, 2, 3]`, `[]` | mutable, 0-indexed, `+` concatenates two lists |
-| map | `{"a": 1, "b": 2}`, `{}` | mutable; keys may be text, whole numbers, or booleans; printed in sorted key order |
-| nothing | `nothing` | the explicit empty value |
-
-**Truthiness**: `nothing`, `false`, `0`, `0.0`, `""`, `[]`, and `{}` are false; everything else is true.
-
-**Equality**: `equals` / `is not equal to` compare lists and maps structurally (deep equality).
-
-## Standard Library
+## 6. Standard Library
 
 ### Core Builtins
-
-- Collections: `length(v)`, `push(list, item)`, `pop(list)`, `remove(list, index)`, `slice(seq, start, end)`, `contains(container, item)`, `keys(map)`, `values(map)`, `has_key(map, key)`, `get(map, key, fallback)`, `delete(map, key)`, `range(start, end)`
-- Conversions & types: `type_of(v)`, `to_text(v)`, `to_number(v)`
-- File I/O: `read_file(path)`, `write_file(path, content)`, `append_file(path, content)`, `file_exists(path)`
+- **Collections**: `length(v)`, `push(list, item)`, `pop(list)`, `remove(list, index)`, `slice(seq, start, end)`, `contains(container, item)`, `keys(map)`, `values(map)`, `has_key(map, key)`, `get(map, key, fallback)`, `delete(map, key)`, `range(start, end)`
+- **Types & conversions**: `type_of(v)`, `to_text(v)`, `to_number(v)`
+- **File I/O**: `read_file(path)`, `write_file(path, content)`, `append_file(path, content)`, `file_exists(path)`
 
 ### `math`
-
 `math.abs(x)`, `math.floor(x)`, `math.ceil(x)`, `math.round(x)`, `math.round_to(x, places)`, `math.format(x, places)`, `math.sqrt(x)`, `math.pow(base, exp)`, `math.min(a, b)`, `math.max(a, b)`, `math.pi()`
 
 ### `text`
-
 `text.upper(s)`, `text.lower(s)`, `text.trim(s)`, `text.split(s, sep)`, `text.join(list, sep)`, `text.replace(s, old, new)`, `text.starts_with(s, prefix)`, `text.ends_with(s, suffix)`, `text.index_of(s, sub)`, `text.repeat(s, count)`, `text.chars(s)`
 
 ### `time`
-
 `time.now()`, `time.now_ms()`, `time.format(unixSeconds, layout)`, `time.sleep(ms)`
-(`layout` accepts `"date"`, `"datetime"`, `"rfc3339"`, or a Go time layout string, formatted in UTC.)
+(`layout` accepts `"date"`, `"datetime"`, `"rfc3339"`, or a Go time layout string in UTC; `time.sleep` accepts `0` to `60000` ms.)
 
-## Modules
+## 7. Modules
 
-- `use "math".`, `use "text".`, `use "time".` declare standard library modules.
-- `use "helpers.eng".` loads another Engo file relative to the current file and brings its definitions into scope.
-- `use "helpers.eng" as h.` namespaces the imported file's functions under `h.<name>`.
-- Circular imports are detected and rejected; importing the same file twice loads it once.
+- `use "math".`, `use "text".`, and `use "time".` declare standard library modules.
+- `use "helpers.eng".` loads a local file relative to the importing file into the current namespace.
+- `use "helpers.eng" as h.` prefixes imported functions as `h.<name>`.
+- Circular imports are rejected; duplicate imports of the same file are loaded once.
+
+## 8. CLI Reference
+
+- `engo repl` — interactive shell
+- `engo run [--max-steps N] [--timeout D] [--max-collection N] [--no-io] [--allow-dir DIR] [--max-file-size B] [file.eng]`
+- `engo fmt [-w|-c] <file.eng>...` — format source files
+- `engo check [file.eng]` — validate syntax, imports, and bytecode compilation
+- `engo test [path]` — discover `*_test.eng` files and execute zero-argument `test_*` functions
+- `engo build [file.eng] [-o out]` — bundle compiled bytecode with the VM into one standalone executable
+- `engo version` — print version
+
+## 9. 1.0 Stability Guarantee
+
+Starting with **1.0.0**, Engo follows semantic versioning. No breaking changes to documented syntax, runtime semantics, standard library signatures, or CLI flags will be introduced without a major version bump (`2.0.0`).

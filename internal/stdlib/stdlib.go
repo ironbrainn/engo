@@ -3,7 +3,6 @@ package stdlib
 import (
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -368,59 +367,19 @@ func fnToNumber(args ...object.Object) (object.Object, error) {
 }
 
 func fnReadFile(args ...object.Object) (object.Object, error) {
-	path, err := expectString("read_file", args[0])
-	if err != nil {
-		return nil, err
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("could not read file %q: %s", path, err)
-	}
-	return &object.String{Value: string(data)}, nil
+	return CallFileIO("read_file", IOPolicy{}, args...)
 }
 
 func fnWriteFile(args ...object.Object) (object.Object, error) {
-	path, err := expectString("write_file", args[0])
-	if err != nil {
-		return nil, err
-	}
-	content, err := expectString("write_file", args[1])
-	if err != nil {
-		return nil, err
-	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		return nil, fmt.Errorf("could not write file %q: %s", path, err)
-	}
-	return object.Nothing, nil
+	return CallFileIO("write_file", IOPolicy{}, args...)
 }
 
 func fnAppendFile(args ...object.Object) (object.Object, error) {
-	path, err := expectString("append_file", args[0])
-	if err != nil {
-		return nil, err
-	}
-	content, err := expectString("append_file", args[1])
-	if err != nil {
-		return nil, err
-	}
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
-	if err != nil {
-		return nil, fmt.Errorf("could not append to file %q: %s", path, err)
-	}
-	defer f.Close()
-	if _, err := f.WriteString(content); err != nil {
-		return nil, fmt.Errorf("could not append to file %q: %s", path, err)
-	}
-	return object.Nothing, nil
+	return CallFileIO("append_file", IOPolicy{}, args...)
 }
 
 func fnFileExists(args ...object.Object) (object.Object, error) {
-	path, err := expectString("file_exists", args[0])
-	if err != nil {
-		return nil, err
-	}
-	_, err = os.Stat(path)
-	return object.FromBool(err == nil), nil
+	return CallFileIO("file_exists", IOPolicy{}, args...)
 }
 
 func fnMathAbs(args ...object.Object) (object.Object, error) {

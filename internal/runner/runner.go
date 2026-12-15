@@ -17,22 +17,34 @@ import (
 	"engo/internal/vm"
 )
 
-func Discover(target string) ([]string, error) {
-	info, err := os.Stat(target)
+type CaseResult struct {
+	File   string
+	Name   string
+	Passed bool
+	Err    string
+}
+
+type Summary struct {
+	Results []CaseResult
+	Passed  int
+	Failed  int
+}
+
+func Discover(root string) ([]string, error) {
+	info, err := os.Stat(root)
 	if err != nil {
 		return nil, err
 	}
 	if !info.IsDir() {
-		return []string{target}, nil
+		return []string{root}, nil
 	}
 	var files []string
-	err = filepath.WalkDir(target, func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
 		if d.IsDir() {
-			name := d.Name()
-			if name == ".git" || name == "vendor" || name == "node_modules" {
+			if strings.HasPrefix(d.Name(), ".") && path != root {
 				return filepath.SkipDir
 			}
 			return nil
@@ -42,75 +54,76 @@ func Discover(target string) ([]string, error) {
 		}
 		return nil
 	})
+	sort.Strings(files)
+	return files, err
+}
+
+func Run(root string, out io.Writer) (Summary, error) {
+	files, err := Discover(root)
+	if err != nil {
+		return Summary{}, err
+	}
+	var sum Summary
+	for _, f := range files {
+		fileResults, err := runFile(f)
+		if err != nil {
+			sum.Results = append(sum.Results, CaseResult{
+				File:   f,
+				Name:   "(load)",
+				Passed: false,
+				Err:    err.Error(),
+			})
+			sum.Failed++
+			fmt.Fprintf(out, "FAIL %s: %s\n", f, err.Error())
+			continue
+		}
+		for _, r := range fileResults {
+			sum.Results = append(sum.Results, r)
+			if r.Passed {
+				sum.Passed++
+				fmt.Fprintf(out, "PASS %s::%s\n", r.File, r.Name)
+			} else {
+				sum.Failed++
+				fmt.Fprintf(out, "FAIL %s::%s: %s\n", r.File, r.Name, r.Err)
+			}
+		}
+	}
+	fmt.Fprintf(out, "\n%d passed, %d failed\n", sum.Passed, sum.Failed)
+	return sum, nil
+}
+
+func runFile(path string) ([]CaseResult, error) {
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	sort.Strings(files)
-	return files, nil
-}
-
-func Run(target string, out io.Writer) (int, int, error) {
-	files, err := Discover(target)
-	if err != nil {
-		return 0, 0, err
-	}
-	if len(files) == 0 {
-		fmt.Fprintln(out, "no *_test.eng files found")
-		return 0, 0, nil
+	src := string(raw)
+	p := parser.New(lexer.New(src))
+	prog := p.ParseProgram()
+	if len(p.Errors) > 0 {
+		return nil, &pipeline.SyntaxErrors{Messages: p.Errors}
 	}
 
-	passed, failed := 0, 0
-	for _, file := range files {
-		raw, err := os.ReadFile(file)
+	var tests []string
+	for _, stmt := range prog.Statements {
+		if fn, ok := stmt.(*ast.FunctionDefinition); ok {
+			if strings.HasPrefix(fn.Name, "test_") && len(fn.Params) == 0 {
+				tests = append(tests, fn.Name)
+			}
+		}
+	}
+
+	var results []CaseResult
+	baseDir := filepath.Dir(path)
+	for _, name := range tests {
+		harness := src + "\ncall " + name + ".\n"
+		var buf bytes.Buffer
+		err := pipeline.RunSourceWithLimits(harness, baseDir, strings.NewReader(""), &buf, vm.Limits{})
 		if err != nil {
-			fmt.Fprintf(out, "FAIL %s: %v\n", file, err)
-			failed++
-			continue
-		}
-		src := string(raw)
-		p := parser.New(lexer.New(src))
-		prog := p.ParseProgram()
-		if len(p.Errors) > 0 {
-			fmt.Fprintf(out, "FAIL %s: %v\n", file, &pipeline.SyntaxErrors{Messages: p.Errors})
-			failed++
-			continue
-		}
-
-		var testFns []string
-		for _, s := range prog.Statements {
-			if def, ok := s.(*ast.FunctionDefinition); ok {
-				if strings.HasPrefix(def.Name, "test_") && len(def.Params) == 0 {
-					testFns = append(testFns, def.Name)
-				}
-			}
-		}
-
-		baseDir := filepath.Dir(file)
-		if len(testFns) == 0 {
-			var buf bytes.Buffer
-			if err := pipeline.RunSourceWithLimits(src, baseDir, strings.NewReader(""), &buf, vm.Limits{}); err != nil {
-				fmt.Fprintf(out, "FAIL %s: %v\n", file, err)
-				failed++
-			} else {
-				fmt.Fprintf(out, "PASS %s\n", file)
-				passed++
-			}
-			continue
-		}
-
-		for _, fn := range testFns {
-			var buf bytes.Buffer
-			runSrc := src + "\ncall " + fn + ".\n"
-			if err := pipeline.RunSourceWithLimits(runSrc, baseDir, strings.NewReader(""), &buf, vm.Limits{}); err != nil {
-				fmt.Fprintf(out, "FAIL %s::%s: %v\n", file, fn, err)
-				failed++
-			} else {
-				fmt.Fprintf(out, "PASS %s::%s\n", file, fn)
-				passed++
-			}
+			results = append(results, CaseResult{File: path, Name: name, Passed: false, Err: err.Error()})
+		} else {
+			results = append(results, CaseResult{File: path, Name: name, Passed: true})
 		}
 	}
-
-	fmt.Fprintf(out, "\n%d passed, %d failed\n", passed, failed)
-	return passed, failed, nil
+	return results, nil
 }

@@ -18,18 +18,18 @@ import (
 	"engo/internal/vm"
 )
 
-const version = "0.6.0-dev"
+const version = "1.0.0"
 
 func main() {
 	if bc, ok, err := bundle.ReadSelf(); ok {
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "Failed to load bundled program:", err)
+			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		machine := vm.New(bc)
-		machine.In = os.Stdin
-		machine.Out = os.Stdout
-		if err := machine.Run(); err != nil {
+		m := vm.New(bc)
+		m.In = os.Stdin
+		m.Out = os.Stdout
+		if err := m.Run(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -52,13 +52,13 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 			return runFile(path, limits, stdin, stdout, stderr)
 		case "fmt":
-			return runFmt(args[1:], stdout, stderr)
+			return fmtCmd(args[1:], stdout, stderr)
 		case "check":
-			return runCheck(argOr(args, 1, "main.eng"), stdout, stderr)
+			return checkCmd(args[1:], stdout, stderr)
 		case "test":
-			return runTest(argOr(args, 1, "."), stdout, stderr)
+			return testCmd(args[1:], stdout, stderr)
 		case "build":
-			return buildBundle(args[1:], stdout, stderr)
+			return buildCmd(args[1:], stdout, stderr)
 		case "version":
 			fmt.Fprintln(stdout, "engo", version)
 			return 0
@@ -71,10 +71,13 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fmt.Fprintln(stdout, "    --max-steps N               Stop after N VM steps")
 	fmt.Fprintln(stdout, "    --timeout DURATION          Stop after duration (e.g. 500ms, 2s)")
 	fmt.Fprintln(stdout, "    --max-collection N          Cap list and map size to N items")
-	fmt.Fprintln(stdout, "  engo fmt [-w|-c] [file.eng] - Format a program (write or check)")
-	fmt.Fprintln(stdout, "  engo check [file.eng]       - Check syntax, imports, and compile errors")
-	fmt.Fprintln(stdout, "  engo test [dir|file.eng]    - Run *_test.eng tests (default: .)")
-	fmt.Fprintln(stdout, "  engo build [file] [-o out]  - Build a standalone executable")
+	fmt.Fprintln(stdout, "    --no-io                     Disable all file I/O")
+	fmt.Fprintln(stdout, "    --allow-dir DIR             Restrict file I/O to DIR")
+	fmt.Fprintln(stdout, "    --max-file-size BYTES       Cap file read/write size in bytes")
+	fmt.Fprintln(stdout, "  engo fmt [-w|-c] <file.eng> - Format Engo source code")
+	fmt.Fprintln(stdout, "  engo check [file.eng]       - Check syntax and imports without running")
+	fmt.Fprintln(stdout, "  engo test [path]            - Run *_test.eng test suites")
+	fmt.Fprintln(stdout, "  engo build [file] [-o out]  - Bundle into a standalone executable")
 	fmt.Fprintln(stdout, "  engo version                - Print the version")
 	return 2
 }
@@ -87,6 +90,33 @@ func parseRunArgs(args []string) (string, vm.Limits, error) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
+		case arg == "--no-io":
+			limits.IO.DisableIO = true
+		case arg == "--allow-dir":
+			if i+1 >= len(args) {
+				return "", limits, fmt.Errorf("--allow-dir requires a directory path")
+			}
+			i++
+			limits.IO.AllowDir = args[i]
+		case strings.HasPrefix(arg, "--allow-dir="):
+			limits.IO.AllowDir = strings.TrimPrefix(arg, "--allow-dir=")
+		case arg == "--max-file-size":
+			if i+1 >= len(args) {
+				return "", limits, fmt.Errorf("--max-file-size requires a byte count")
+			}
+			i++
+			n, err := strconv.ParseInt(args[i], 10, 64)
+			if err != nil || n <= 0 {
+				return "", limits, fmt.Errorf("invalid --max-file-size value: %q", args[i])
+			}
+			limits.IO.MaxFileSize = n
+		case strings.HasPrefix(arg, "--max-file-size="):
+			val := strings.TrimPrefix(arg, "--max-file-size=")
+			n, err := strconv.ParseInt(val, 10, 64)
+			if err != nil || n <= 0 {
+				return "", limits, fmt.Errorf("invalid --max-file-size value: %q", val)
+			}
+			limits.IO.MaxFileSize = n
 		case arg == "--max-steps":
 			if i+1 >= len(args) {
 				return "", limits, fmt.Errorf("--max-steps requires a number")
@@ -150,13 +180,6 @@ func parseRunArgs(args []string) (string, vm.Limits, error) {
 	return path, limits, nil
 }
 
-func argOr(args []string, i int, def string) string {
-	if len(args) > i {
-		return args[i]
-	}
-	return def
-}
-
 func runFile(path string, limits vm.Limits, stdin io.Reader, stdout, stderr io.Writer) int {
 	src, err := os.ReadFile(path)
 	if err != nil {
@@ -170,124 +193,136 @@ func runFile(path string, limits vm.Limits, stdin io.Reader, stdout, stderr io.W
 	return 0
 }
 
-func runFmt(args []string, stdout, stderr io.Writer) int {
-	write := false
-	check := false
-	path := "main.eng"
-	pathSet := false
+func fmtCmd(args []string, stdout, stderr io.Writer) int {
+	writeBack := false
+	checkOnly := false
+	var files []string
 
-	for _, arg := range args {
-		switch arg {
-		case "-w", "--write":
-			write = true
-		case "-c", "--check":
-			check = true
+	for _, a := range args {
+		switch a {
+		case "-w":
+			writeBack = true
+		case "-c":
+			checkOnly = true
 		default:
-			if strings.HasPrefix(arg, "-") {
-				fmt.Fprintln(stderr, "unknown flag:", arg)
+			if strings.HasPrefix(a, "-") {
+				fmt.Fprintf(stderr, "unknown flag: %s\n", a)
 				return 2
 			}
-			if !pathSet {
-				path = arg
-				pathSet = true
-			}
+			files = append(files, a)
 		}
 	}
+	if len(files) == 0 {
+		fmt.Fprintln(stderr, "Usage: engo fmt [-w|-c] <file.eng>...")
+		return 2
+	}
 
+	unformatted := false
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			fmt.Fprintln(stderr, "Error reading", f+":", err)
+			return 1
+		}
+		orig := strings.ReplaceAll(string(raw), "\r\n", "\n")
+		formatted := format.Source(orig)
+		if checkOnly {
+			if formatted != orig {
+				fmt.Fprintln(stdout, f)
+				unformatted = true
+			}
+			continue
+		}
+		if writeBack {
+			if err := os.WriteFile(f, []byte(formatted), 0o644); err != nil {
+				fmt.Fprintln(stderr, "Error writing", f+":", err)
+				return 1
+			}
+			continue
+		}
+		fmt.Fprint(stdout, formatted)
+	}
+	if checkOnly && unformatted {
+		return 1
+	}
+	return 0
+}
+
+func checkCmd(args []string, stdout, stderr io.Writer) int {
+	path := "main.eng"
+	if len(args) > 0 {
+		path = args[0]
+	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		fmt.Fprintln(stderr, "Error reading", path+":", err)
 		return 1
 	}
-	formatted := format.Source(string(raw))
-	if check {
-		if string(raw) != formatted {
-			fmt.Fprintln(stdout, path)
-			return 1
-		}
-		return 0
-	}
-	if write {
-		if err := os.WriteFile(path, []byte(formatted), 0o644); err != nil {
-			fmt.Fprintln(stderr, "Error writing", path+":", err)
-			return 1
-		}
-		return 0
-	}
-	fmt.Fprint(stdout, formatted)
-	return 0
-}
-
-func runCheck(path string, stdout, stderr io.Writer) int {
-	src, err := os.ReadFile(path)
-	if err != nil {
-		fmt.Fprintln(stderr, "Error reading", path+":", err)
-		return 1
-	}
-	if _, err := pipeline.CompileSourceWithBaseDir(string(src), filepath.Dir(path)); err != nil {
+	if _, err := pipeline.CompileSourceWithBaseDir(string(raw), filepath.Dir(path)); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	fmt.Fprintln(stdout, "OK:", path)
+	fmt.Fprintln(stdout, "OK")
 	return 0
 }
 
-func runTest(target string, stdout, stderr io.Writer) int {
-	_, failed, err := runner.Run(target, stdout)
+func testCmd(args []string, stdout, stderr io.Writer) int {
+	root := "."
+	if len(args) > 0 {
+		root = args[0]
+	}
+	sum, err := runner.Run(root, stdout)
 	if err != nil {
-		fmt.Fprintln(stderr, "Error running tests:", err)
+		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if failed > 0 {
+	if sum.Failed > 0 {
 		return 1
 	}
 	return 0
 }
 
-func buildBundle(args []string, stdout, stderr io.Writer) int {
-	path := "main.eng"
-	pathSet := false
+func buildCmd(args []string, stdout, stderr io.Writer) int {
+	srcPath := "main.eng"
+	srcSet := false
 	outPath := ""
 
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
-		case arg == "-o" || arg == "--output":
+		case arg == "-o":
 			if i+1 >= len(args) {
-				fmt.Fprintln(stderr, arg, "requires an output path")
+				fmt.Fprintln(stderr, "-o requires an output path")
 				return 2
 			}
 			i++
 			outPath = args[i]
 		case strings.HasPrefix(arg, "-o="):
 			outPath = strings.TrimPrefix(arg, "-o=")
-		case strings.HasPrefix(arg, "--output="):
-			outPath = strings.TrimPrefix(arg, "--output=")
 		case strings.HasPrefix(arg, "-"):
-			fmt.Fprintln(stderr, "unknown flag:", arg)
+			fmt.Fprintf(stderr, "unknown flag: %s\n", arg)
 			return 2
 		default:
-			if !pathSet {
-				path = arg
-				pathSet = true
+			if !srcSet {
+				srcPath = arg
+				srcSet = true
 			}
 		}
 	}
 
-	src, err := os.ReadFile(path)
+	raw, err := os.ReadFile(srcPath)
 	if err != nil {
-		fmt.Fprintln(stderr, "Error reading", path+":", err)
+		fmt.Fprintln(stderr, "Error reading", srcPath+":", err)
 		return 1
 	}
-
-	bc, err := pipeline.CompileSourceWithBaseDir(string(src), filepath.Dir(path))
+	bc, err := pipeline.CompileSourceWithBaseDir(string(raw), filepath.Dir(srcPath))
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
 
 	if outPath == "" {
-		base := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+		base := strings.TrimSuffix(filepath.Base(srcPath), filepath.Ext(srcPath))
 		if runtime.GOOS == "windows" {
 			base += ".exe"
 		}
@@ -296,15 +331,13 @@ func buildBundle(args []string, stdout, stderr io.Writer) int {
 
 	hostExe, err := os.Executable()
 	if err != nil {
-		fmt.Fprintln(stderr, "Failed to locate host binary:", err)
+		fmt.Fprintln(stderr, "Error locating host binary:", err)
 		return 1
 	}
-
 	if err := bundle.BuildExecutable(hostExe, outPath, bc); err != nil {
-		fmt.Fprintln(stderr, "Failed to build executable:", err)
+		fmt.Fprintln(stderr, "Error building executable:", err)
 		return 1
 	}
-
-	fmt.Fprintln(stdout, "Built standalone executable:", outPath)
+	fmt.Fprintln(stdout, "Built", outPath)
 	return 0
 }

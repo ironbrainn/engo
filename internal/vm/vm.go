@@ -3,6 +3,7 @@ package vm
 import (
 	"bufio"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -24,6 +25,7 @@ type Limits struct {
 	MaxSteps          int64
 	Timeout           time.Duration
 	MaxCollectionSize int
+	IO                stdlib.IOPolicy
 }
 
 type handler struct {
@@ -54,6 +56,7 @@ type VM struct {
 	MaxSteps          int64
 	Timeout           time.Duration
 	MaxCollectionSize int
+	IO                stdlib.IOPolicy
 }
 
 func New(bytecode *code.Bytecode) *VM {
@@ -72,6 +75,7 @@ func (vm *VM) SetLimits(l Limits) {
 	vm.MaxSteps = l.MaxSteps
 	vm.Timeout = l.Timeout
 	vm.MaxCollectionSize = l.MaxCollectionSize
+	vm.IO = l.IO
 }
 
 func (vm *VM) LoadProgram(bytecode *code.Bytecode) {
@@ -314,8 +318,17 @@ func (vm *VM) Run() (err error) {
 			args := make([]object.Object, nArgs)
 			copy(args, vm.stack[vm.sp-nArgs:vm.sp])
 			vm.sp -= nArgs
-			res, err := b.Fn(args...)
+			var res object.Object
+			var err error
+			if stdlib.IsFileIOBuiltin(b.Name) {
+				res, err = stdlib.CallFileIO(b.Name, vm.IO, args...)
+			} else {
+				res, err = b.Fn(args...)
+			}
 			if err != nil {
+				if errors.Is(err, stdlib.ErrSecurityPolicy) {
+					return vm.fail("%s", err.Error())
+				}
 				if herr := vm.handleError(err.Error()); herr != nil {
 					return herr
 				}
