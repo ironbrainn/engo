@@ -18,7 +18,7 @@ type IOPolicy struct {
 	MaxFileSize int64
 }
 
-func (p IOPolicy) effectiveMaxSize() int64 {
+func (p IOPolicy) maxBytes() int64 {
 	if p.MaxFileSize <= 0 {
 		return DefaultMaxFileSize
 	}
@@ -104,11 +104,10 @@ func (p IOPolicy) ReadFile(rawPath string) (string, error) {
 		return "", fmt.Errorf("could not read file %q: path is a directory", rawPath)
 	}
 
-	limit := p.effectiveMaxSize()
+	limit := p.maxBytes()
 	if info.Size() > limit {
 		return "", fmt.Errorf("file %q exceeds maximum allowed size (%d bytes)", rawPath, limit)
 	}
-
 	data, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil {
 		return "", fmt.Errorf("could not read file %q: %s", rawPath, err)
@@ -124,8 +123,7 @@ func (p IOPolicy) WriteFile(rawPath, content string) error {
 	if err != nil {
 		return err
 	}
-	limit := p.effectiveMaxSize()
-	if int64(len(content)) > limit {
+	if limit := p.maxBytes(); int64(len(content)) > limit {
 		return fmt.Errorf("write to %q exceeds maximum allowed size (%d bytes)", rawPath, limit)
 	}
 	if err := os.WriteFile(resolved, []byte(content), 0o644); err != nil {
@@ -139,14 +137,12 @@ func (p IOPolicy) AppendFile(rawPath, content string) error {
 	if err != nil {
 		return err
 	}
-	limit := p.effectiveMaxSize()
+	limit := p.maxBytes()
 	if int64(len(content)) > limit {
 		return fmt.Errorf("append to %q exceeds maximum allowed size (%d bytes)", rawPath, limit)
 	}
-	if info, err := os.Stat(resolved); err == nil {
-		if info.Size()+int64(len(content)) > limit {
-			return fmt.Errorf("append to %q exceeds maximum allowed size (%d bytes)", rawPath, limit)
-		}
+	if info, err := os.Stat(resolved); err == nil && info.Size()+int64(len(content)) > limit {
+		return fmt.Errorf("append to %q exceeds maximum allowed size (%d bytes)", rawPath, limit)
 	}
 	f, err := os.OpenFile(resolved, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
@@ -169,48 +165,41 @@ func (p IOPolicy) FileExists(rawPath string) (bool, error) {
 }
 
 func IsFileIOBuiltin(name string) bool {
-	switch name {
-	case "read_file", "write_file", "append_file", "file_exists":
-		return true
-	}
-	return false
+	return name == "read_file" || name == "write_file" || name == "append_file" || name == "file_exists"
 }
 
 func CallFileIO(name string, policy IOPolicy, args ...object.Object) (object.Object, error) {
+	path, err := expectString(name, args[0])
+	if err != nil {
+		return nil, err
+	}
 	switch name {
 	case "read_file":
-		path, err := expectString("read_file", args[0])
-		if err != nil {
-			return nil, err
-		}
 		data, err := policy.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
 		return &object.String{Value: data}, nil
-	case "write_file":
-		path, err := expectString("write_file", args[0])
+	case "file_exists":
+		exists, err := policy.FileExists(path)
 		if err != nil {
 			return nil, err
 		}
-		content, err := expectString("write_file", args[1])
+		return object.FromBool(exists), nil
+	case "write_file", "append_file":
+		content, err := expectString(name, args[1])
 		if err != nil {
 			return nil, err
 		}
-		if err := policy.WriteFile(path, content); err != nil {
+		if name == "write_file" {
+			err = policy.WriteFile(path, content)
+		} else {
+			err = policy.AppendFile(path, content)
+		}
+		if err != nil {
 			return nil, err
 		}
 		return object.Nothing, nil
-	case "append_file":
-		path, err := expectString("append_file", args[0])
-		if err != nil {
-			return nil, err
-		}
-		content, err := expectString("append_file", args[1])
-		if err != nil {
-			return nil, err
-		}
-		if err := policy.AppendFile(path, content); err != nil {
-			return nil, err
-		}
-		return object.Nothing, nil
+	}
+	return nil, fmt.Errorf("unknown file I/O builtin: %s", name)
+}
